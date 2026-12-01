@@ -25,6 +25,8 @@ function createLoginPage(platforms = []) {
     };
     const context = vm.createContext({
         document: {
+            // 写请求要读 Cookie 里的跨站令牌（shared/http.js），这里给空 Cookie
+            cookie: '',
             getElementById: element,
             createElement: tag => ({ tag, children: [], dataset: {}, hidden: false,
                 append(...children) { this.children.push(...children); }, addEventListener() {} }),
@@ -42,6 +44,9 @@ function createLoginPage(platforms = []) {
     });
     vm.runInContext(fs.readFileSync(path.join(__dirname,
         '../../main/resources/static/admin/shared/http.js'), 'utf8'), context);
+    // 列表的上次检测时间用 shared/format.js 格式化，页面上它先于本页脚本加载
+    vm.runInContext(fs.readFileSync(path.join(__dirname,
+        '../../main/resources/static/admin/shared/format.js'), 'utf8'), context);
     vm.runInContext(fs.readFileSync(path.join(__dirname,
         '../../main/resources/static/admin/browser-login.js'), 'utf8'), context);
     vm.runInContext("activePlatform = 'ZHIHU'; platformNames.ZHIHU = '知乎'; startPolling();", context);

@@ -7,21 +7,23 @@ async page => {
     await page.route(origin + "/**", async route => {
         const path = new URL(route.request().url()).pathname;
         if (path.startsWith("/admin/") && !path.startsWith("/admin/browser-login/platforms/")) return route.continue();
-        return route.fulfill({json:path.includes("/browser-login/platforms/") || path.endsWith("/strategies") ? [] : {items:[], total:0}});
+        // 返回数组的接口：浏览器登录平台、调用策略、提示词列表；其余列表接口返回空分页
+        const returnsArray = path.includes("/browser-login/platforms/") || path.endsWith("/strategies") || path === "/prompt-templates";
+        return route.fulfill({json:returnsArray ? [] : {items:[], total:0}});
     });
-    const pages = ["projects", "project-create", "models", "model-config", "diagnose", "diagnosis-tasks", "history-report", "contents", "publications", "browser-login", "effect-recovery"];
+    const pages = ["projects", "project-create", "models", "model-config", "diagnose", "diagnosis-tasks", "history-report", "contents", "publications", "browser-login", "effect-recovery", "project-info-import-export", "prompt-templates"];
     for (const width of [1440, 390]) {
         await page.setViewportSize({width, height:1000});
         for (const name of pages) {
             await page.goto(origin + "/admin/" + name + ".html?unrelated=1");
             const selected = page.locator(".navigation [aria-current=page]");
             await selected.waitFor();
-            if (await page.locator(".navigation-item").count() !== 11) throw new Error("菜单数不正确：" + name);
+            if (await page.locator(".navigation-item").count() !== pages.length) throw new Error("菜单数不正确：" + name);
             const href = await selected.getAttribute("href");
             if (new URL(href, page.url()).pathname !== "/admin/" + name + ".html") throw new Error("高亮路径不正确：" + name);
             if (await page.locator(".navigation-group[open]").count() !== 1) throw new Error("默认展开组不唯一：" + name);
             if (!await selected.isVisible()) throw new Error("当前菜单不可见：" + name);
-            if (await page.locator(".breadcrumb strong").textContent() !== (await selected.textContent()).trim().slice(1)) throw new Error("面包屑不一致：" + name);
+            if (await page.locator(".breadcrumb strong").textContent() !== (await selected.textContent()).trim()) throw new Error("面包屑不一致：" + name);
             const styles = await page.evaluate(() => [...document.styleSheets].flatMap(sheet => [...sheet.cssRules]).filter(rule => rule.type === CSSRule.IMPORT_RULE).length);
             if (styles) throw new Error("存在隐式CSS导入：" + name);
             checks.push(name + "@" + width);

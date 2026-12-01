@@ -5,9 +5,9 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 
-/** 独立加载浏览器脚本，允许每个用例控制一次请求的响应。 */
+/** 独立加载浏览器脚本，允许每个用例控制一次请求的响应；写请求要读 Cookie 里的跨站令牌，这里给空 Cookie。 */
 function createClient(fetch) {
-    const context = vm.createContext({window:{}, Headers, fetch});
+    const context = vm.createContext({window:{}, Headers, fetch, document:{cookie:""}});
     vm.runInContext(fs.readFileSync(path.join(__dirname, "../../main/resources/static/admin/shared/http.js"), "utf8"), context);
     return context.window.AdminHttp;
 }

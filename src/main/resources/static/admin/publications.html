@@ -4,32 +4,35 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#10233f">
-    <title>发布记录 · GEO 管理平台</title>
-    <link rel="stylesheet" href="./styles.css?v=20261021-login1">
-    <link rel="stylesheet" href="./styles/components.css?v=20261031-takeover1">
-    <link rel="stylesheet" href="./publications.css?v=20261030-title-filter1">
+    <title>发布记录 · 内容运营工作台</title>
+    <link rel="stylesheet" href="./styles.css?v=20261130-font1">
+    <link rel="stylesheet" href="./styles/theme-preview.css?v=20261130-theme2">
+    <script src="./shared/theme-preview.js?v=20261201-theme3"></script>
+    <script src="./shared/dom.js?v=20261201-dom1"></script>
+    <link rel="stylesheet" href="./styles/components.css?v=20261130-font1">
+    <link rel="stylesheet" href="./publications.css?v=20261126-navy5">
     <!-- 共用函数与调用方使用同一资源版本，避免浏览器混用缓存中的旧脚本。 -->
     <script src="./shared/http.js?v=20261029-failure1" defer></script>
-    <script src="./shared/format.js?v=20261017-shared3" defer></script>
+    <script src="./shared/format.js?v=20261201-time1" defer></script>
     <script src="./publishing/status.js?v=20261017-shared3" defer></script>
-    <script src="./url-utils.js?v=20261017-shared3" defer></script>
+    <script src="./url-utils.js?v=20261201-wrap1" defer></script>
     <script src="./vendor/markdown-it-15.0.3.min.js" defer></script>
     <script src="./vendor/katex-0.19.0.min.js" defer></script>
 <script src="./vendor/markdown-it-texmath-1.0.0.js" defer></script>
 <script src="./markdown-view.js?v=20261017-md2" defer></script>
-    <script src="./publications.js?v=20261030-async1" defer></script>
-    <link rel="stylesheet" href="./markdown-view.css?v=20261017-md2">
-    <script src="./shared/navigation.js?v=20261119-prompt1" defer></script>
-    <script src="./shared/browser-takeover.js?v=20261101-replay1" defer></script>
+    <script src="./publications.js?v=20261201-wrap1" defer></script>
+    <link rel="stylesheet" href="./markdown-view.css?v=20261126-navy2">
+    <script src="./shared/navigation.js?v=20261201-dom1" defer></script>
+    <script src="./shared/browser-takeover.js?v=20261201-dom1" defer></script>
 </head>
 <body class="standard-page">
 <div class="app-shell">
     <aside class="sidebar" aria-label="主导航" data-admin-navigation></aside>
     <div class="main-area">
-        <header class="topbar"><div class="breadcrumb" aria-label="当前位置"></div><div class="topbar-label">管理平台</div></header>
+        <header class="topbar"><div class="breadcrumb" aria-label="当前位置"></div><div class="topbar-label"></div></header>
         <main class="content">
             <div class="page-heading">
-                <div><p class="eyebrow">PUBLICATION HISTORY</p><h1>发布记录</h1><p class="page-description">查看每篇优化内容在各平台的预发布及实际发布状态。删除只清理本地记录，不会删除平台草稿或文章。</p></div>
+                <div><h1>发布记录</h1><p class="page-description">查看每篇优化内容在各平台的预发布及实际发布状态。删除只清理本地记录，不会删除平台草稿或文章。</p></div>
                 <button id="refresh-records" class="refresh-button" type="button">刷新列表</button>
             </div>
             <section class="list-panel" aria-labelledby="publish-list-title">

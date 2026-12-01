@@ -10,7 +10,7 @@ import org.huangry.colorful.geo.domain.service.diagnosis.GeoDiagnosisReportServi
  *
  * 负责：
  * - 承载各页签统计要用的数据，由 ReportSummarizer 从诊断结果与回答分析整理而来，各页签只读不改
- * - 给出问题分组的判断（非品牌题、点名题、对比题）和目标是否被推荐、首推等判断，各页签共用同一口径
+ * - 给出问题分组的判断（非品牌题、点名题、对比题）和目标是否被推荐、首推、进前三等判断，各页签共用同一口径
  *
  * 约束：
  * - 点名题除了方案里的标记，还要求问题原文出现了目标名称或别名：标了点名题却问别的品牌的，回答里没有对目标的评价，
@@ -45,6 +45,8 @@ public record ReportAnswerFacts(ReportAnswer answer, Long channelId, String chan
     private static final String BRAND = "BRAND";
     /** 对比问题分组：目标与竞品对比。 */
     private static final String COMPARISON = "COMPARISON";
+    /** 前三的排名上限：被推荐且排名不超过它算进前三。 */
+    private static final int TOP_RANK_LIMIT = 3;
 
     /**
      * 判断是否非品牌问题；可见度类指标只统计这类问题。
@@ -157,6 +159,17 @@ public record ReportAnswerFacts(ReportAnswer answer, Long channelId, String chan
     public static boolean isFirstChoice(JSONObject brand) {
         return isRecommended(brand) && (Integer.valueOf(1).equals(brand.getInteger("rank"))
                 || "FIRST_CHOICE".equals(brand.getString("strength")));
+    }
+
+    /**
+     * 判断某个品牌是否进了前三：被推荐且排名不超过 3；判定为首推但没写排名的也算，避免首推率高于前三率。
+     * <p>⓪ 诊断大盘的前三率与 ② 的逐题可见度共用这一个判断。</p>
+     * @param brand 判定中的品牌条目，可为 null
+     * @return 进了前三时为 true
+     */
+    public static boolean isTop3(JSONObject brand) {
+        Integer rank = rankWhenRecommended(brand);
+        return isFirstChoice(brand) || (rank != null && rank <= TOP_RANK_LIMIT);
     }
 
     /**

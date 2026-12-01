@@ -1,5 +1,7 @@
-.model-check { display: flex; align-items: center; gap: 10px; color: #304865; font-size: 13px; }
-.model-help { grid-column: 1 / -1; margin: 0; color: #7a8da5; font-size: 12px; line-height: 1.7; }
+/* 模型配置与模型列表页：启用勾选、表单里的说明文字和模型表格的列宽。颜色、字号引用 styles.css 的设计变量。 */
+.model-check { display: flex; align-items: center; gap: 10px; color: var(--text-soft); font-size: var(--text-md); }
+.model-check input { accent-color: var(--navy-800); }
+.model-help { grid-column: 1 / -1; margin: 0; color: var(--text-mute); font-size: var(--text-sm); line-height: 1.7; }
 .model-table { min-width: 1200px; }
 .model-table th, .model-table td { padding-left: 16px; padding-right: 16px; white-space: nowrap; }
 .model-table td:nth-child(2) { min-width: 200px; max-width: 280px; white-space: normal; overflow-wrap: anywhere; }

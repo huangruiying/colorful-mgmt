@@ -5,7 +5,11 @@
  * entries 决定「看证据」「看回答」入口的样子（页面上是按钮，导出网页里是打开弹窗的链接），trend 为 ⓪ 诊断大盘的趋势点，见 renderTab。</p>
  * <p>页签内的子页签（⓪ 的趋势指标、⑦ 的地域）是带 data-subtab 的链接，渲染时不绑定事件：页面用 selectSubtab 切换，导出网页由导出脚本切换。
  * 子页签可以套在另一组子页签里，切换只影响自己那一组。</p>
- * <p>⓪ 诊断大盘的折线图和柱状图用页面内 SVG 直接画：项目没有图表库，导出网页也要能脱网打开。</p>
+ * <p>大盘上的「看明细」是带 data-report-jump 的链接（jumpLink），同样不绑定事件：页面和导出网页各自处理，切到目标页签并滚到带同名 data-section 的那一段。</p>
+ * <p>⓪ 诊断大盘的折线图、环形图和小折线用页面内 SVG 直接画：项目没有图表库，导出网页也要能脱网打开。
+ * 图上的颜色和字号不写在这里：网格、坐标、环和线按类名由 diagnosis-reports.css 定，各条线的颜色引用 styles.css 的设计变量。</p>
+ * <p>报告抬头（buildReportHeader）里的时间用 shared/format.js 的 AdminFormat.dateTime 格式化，出具方取 shared/navigation.js 的 AdminNavigation.brandName，
+ * 建元素用 shared/dom.js 的 AdminDom.element，页面须先加载这三个脚本。</p>
  * <p>指标的解释不常驻在页面上：区块标题和大盘卡片名称旁有小问号（helpBubble），点开才显示；每个指标只写一句，全报告共用（metricHelps）。
  * 某份报告特有的情况（比如有几条没计入）仍直接显示。</p>
  * <p>只渲染、不发请求，也不读写页面上的其他元素。报告汇总由后端 domain/service/diagnosis/report 下的各生成类产出，
@@ -64,7 +68,7 @@
             ["最大采样次数", "同一道题最多重复问了几次。"],
             ["判定模型", "负责读回答并给出结论的模型，以及它用的提示词版本。"]]},
         coreMetrics:{items:["judgedAnswers", "mentionRate", "recommendRate", "firstChoiceRate", "brandPositiveRate", "recommendShare"]},
-        keyFindings:{intro:"由模型根据规则发现的问题归纳出来的结论，和最该先做的三件事；每条都能点「看证据」核对。完整的建议在 ⑥ 优化建议。"},
+        keyFindings:{intro:"由模型根据规则发现的问题归纳出来的结论，和最该先做的三件事；每条都能点「看证据」核对。完整的建议在「优化建议」。"},
         visibility:{items:["nonBrandAnswers", "mentionRate", "recommendRate", "firstChoiceRate", "averageRank", "questionCoverage", "stability"]},
         strength:{intro:"没点名的问题里，回答提到了你的时候是怎么推荐你的；每格是回答条数。提到不等于推荐得好：顺带一提、附带缺点都说明推荐得不够坚定。"
             + "直接问你的问题和对比问题必然会提到你，不算在内。", items:[
@@ -96,41 +100,47 @@
         competitorLinks:{intro:"推荐了预设竞品的回答都引用了哪些内容，用来看竞品被推荐靠的是什么。"},
         contentGaps:{intro:"没点名的问题里，回答强调的选择标准和提醒的顾虑。每一项列出有多少条回答提到它，其中多少条引用了官网或我方发布内容。"},
         advice:{intro:"由模型根据下面「规则发现的问题」归纳。标着“待验证推测”的，原因或做法是推断出来的，动手前需要先核实。每条都能点「看证据」。"},
-        issues:{intro:"由程序按固定的门槛从 ②–⑤ 的结果里挑出来，不经过模型。上面的建议只能引用这里的编号，所以每条建议都能追到数字和原文。"},
+        issues:{intro:"由程序按固定的门槛从可见度与推荐、品牌认知、竞品对比、引用与内容四部分的结果里挑出来，不经过模型。上面的建议只能引用这里的编号，所以每条建议都能追到数字和原文。"},
         portrayal:{intro:"这个地域的回答对你的态度。逐条回答判断：直接问你的问题看评价是正面、中性还是负面；其他问题里提到你时，被首推或强推算正面，明确不推荐算负面，其余算中性。"
             + "结论：正面达到一半且负面不到两成为正向，负面达到三成为负向，其余为中性；有态度的回答不到 3 条时不下结论。"},
-        regionVisibility:{intro:"和 ②、④ 是同样的算法，只是范围缩小到这个地域的问题。",
+        regionVisibility:{intro:"和「可见度与推荐」「竞品对比」是同样的算法，只是范围缩小到这个地域的问题。",
             items:["nonBrandAnswers", "mentionRate", "recommendRate", "firstChoiceRate", "averageRank", "questionCoverage", "stability"]},
         opportunities:{intro:"由程序按固定规则从这个地域的回答里挑出来，不经过模型。下面的提升策略只能引用这里的编号。"},
         strategy:{intro:"由模型根据上面的数据和机会归纳。标着「待验证推测」的，对当地市场、平台、渠道的判断是推断，动手前需要先核实。"},
+        highlights:{intro:"由模型根据规则发现的问题归纳出的结论，这里取前三条；每条都能点「看证据」核对。完整的发现和建议在「优化建议」。"},
+        funnel:{intro:"没点名的问题里，回答从提到你、到推荐你、到把你排进前三、再到首推你，每一步还剩多少。四个数的分母相同，都是没点名问题的回答数；“留下”是相对上一步的比例。",
+            items:["mentionRate", "recommendRate", "top3Rate", "firstChoiceRate"]},
+        questionVisibility:{intro:"每道没点名的题在各模型上的结果，用来看哪些题没提到你、哪些题推荐了你但没排第一。同一道题问了多次或多个模型时，次数加在一起；按这道题最好的那次回答归类。", items:[
+            ["没提到", "这道题的所有回答都没提到你。"], ["提到未推荐", "有回答提到了你，但没有一条推荐你。"],
+            ["推荐未首推", "有回答推荐了你，但没有一条把你排第一。"], ["首推过", "至少有一条回答把你作为首选。"],
+            ["平均排名", "averageRank"], ["回答原文", "可以查看这道题的一条回答，优先给没提到你的那条。"]]},
         sentimentShare:{intro:"用户直接问你时，回答对你的总体评价里，正面、中性、负面各占多少。"},
         trend:{intro:"同一个方案历次诊断的变化，每个点是一次诊断。粗线是你，其余是提及份额最高的几个预设竞品。空心点表示那一次的题目或模型和上一次不同，前后不完全可比。"},
-        shareCompare:{intro:"没点名的问题里，你和每个预设竞品被提到的次数各占多少，从高到低排。「较上次」是和同一方案上一次诊断相比的变化，卡片上的「较上次」也是这个意思。"}
+        shareCompare:{intro:"没点名的问题里，你和每个预设竞品被提到的次数各占多少。品牌不多时画成环形图，多了改成从高到低的排行。「较上次」是和同一方案上一次诊断相比的变化，卡片上的「较上次」也是这个意思。"}
     });
     const opportunityLabels = {COMPETITOR_OCCUPIED:"竞品占位", WHITE_SPACE:"空白题", MENTIONED_NOT_RECOMMENDED:"提到未推荐",
         NOT_FIRST_CHOICE:"推荐未首推", USER_FOCUS:"用户在意", PERCEPTION_GAP:"口碑改善", UNCOVERED_PLATFORM:"渠道空白"};
-    // ⓪ 诊断大盘各条线的颜色：第一个给目标，其余依次给趋势图里的竞品
-    const DASHBOARD_COLORS = Object.freeze(["#1f6feb", "#e5484d", "#30a46c", "#f5a524", "#8e4ec6", "#12a594"]);
+    // ⓪ 诊断大盘各条线的颜色：第一个给目标，其余依次给趋势图里的竞品。颜色值在 styles.css 的设计变量里，这里只写变量名，
+    // 画图时写进元素的 style
+    const DASHBOARD_COLORS = Object.freeze(["var(--chart-target)", "var(--chart-rival-1)", "var(--chart-rival-2)",
+        "var(--chart-rival-3)", "var(--chart-rival-4)", "var(--chart-rival-5)"]);
     // 竞品对比的柱子超过这个数就改成横向排行：竖着排名称会挤在一起
     const DASHBOARD_COLUMN_LIMIT = 6;
     // 子 Tab 与诊断报告全景一致，第一个是打开报告时默认显示的；part 为页签对应的汇总字段，早期报告缺这部分时提示重新生成报告内容。⑦ 只有带地域的新报告才有，缺失时自行提示
+    // 页面上的页签只写名称，不编号（2026-12-01 用户确认：圈数字不在思源黑体里、由系统字体代画，和正文对不齐）；
+    // chapter 是打印时的章节号，用普通数字写在每一部分的标题前，大盘是开头的总览，不编号
     const tabs = Object.freeze([
-        {key:"dashboard", title:"⓪ 诊断大盘", part:"dashboard", render:renderDashboard},
-        {key:"overview", title:"① 诊断概览", render:renderOverview},
-        {key:"visibility", title:"② 可见度与推荐", render:renderVisibility},
-        {key:"brand", title:"③ 品牌认知", part:"brand", render:renderBrand},
-        {key:"competitor", title:"④ 竞品对比", part:"competitor", render:renderCompetitor},
-        {key:"source", title:"⑤ 引用与内容", part:"source", render:renderSource},
-        {key:"advice", title:"⑥ 优化建议", part:"advice", render:renderAdvice},
-        {key:"region", title:"⑦ 地域报告", render:renderRegion}
+        {key:"dashboard", title:"诊断大盘", chapter:null, part:"dashboard", render:renderDashboard},
+        {key:"overview", title:"诊断概览", chapter:1, render:renderOverview},
+        {key:"visibility", title:"可见度与推荐", chapter:2, render:renderVisibility},
+        {key:"brand", title:"品牌认知", chapter:3, part:"brand", render:renderBrand},
+        {key:"competitor", title:"竞品对比", chapter:4, part:"competitor", render:renderCompetitor},
+        {key:"source", title:"引用与内容", chapter:5, part:"source", render:renderSource},
+        {key:"advice", title:"优化建议", chapter:6, part:"advice", render:renderAdvice},
+        {key:"region", title:"地域报告", chapter:7, render:renderRegion}
     ].map(Object.freeze));
     const percent = value => value == null ? "—" : (value * 100).toFixed(1) + "%";
-    const element = (tag, className, text) => {
-        const node = document.createElement(tag);
-        if (className) node.className = className;
-        if (text != null) node.textContent = text;
-        return node;
-    };
+    const element = window.AdminDom.element;
 
     /**
      * 渲染一个页签的内容；页面切换页签与导出网页逐个输出页签都走这里，保证两边内容一致。
@@ -149,15 +159,35 @@
     }
 
     /**
+     * 报告抬头：藏青底的一块，写明这份报告是给谁做的、哪个方案，下面一行是出具方、任务、时间、判定模型和报告语言。
+     * 详情窗口与导出网页共用；出具方是品牌名（取自导航的 AdminNavigation.brandName），其余只用报告详情里已有的字段，不另外生成内容。
      * @param {object} detail 报告详情
-     * @return {string} 报告所属方案、项目、诊断任务、判定模型、报告语言与状态的一行说明，生成中或已暂停时注明所在段；详情抬头与导出网页抬头共用
+     * @param {Array<[string, string]>} [extraItems] 追加在最后的说明项（名称、内容），导出网页用它写导出时间
+     * @return {HTMLElement} 报告抬头
      */
-    function buildReportNote(detail) {
+    function buildReportHeader(detail, extraItems = []) {
         const judge = detail.judgeChannel ? (detail.judgeChannel.channelName || "—") + " · " + (detail.judgeChannel.modelName || "—") : "未开始";
+        // 已完成的报告写完成时间；还没完成的写创建时间
+        const timeItem = detail.finishedAt ? ["完成时间", window.AdminFormat.dateTime(detail.finishedAt)] : ["创建时间", window.AdminFormat.dateTime(detail.createdAt)];
+        const header = element("header", "report-header"), items = element("dl", "report-header-items");
+        for (const [name, text] of [["出具方", window.AdminNavigation.brandName], ["诊断任务", "#" + detail.diagnosisTaskId], timeItem, ["判定模型", judge],
+            ["报告语言", detail.reportLanguage || "中文"], ...extraItems]) {
+            const item = element("div");
+            item.append(element("dt", null, name), element("dd", null, text));
+            items.append(item);
+        }
+        header.append(element("p", "report-header-label", "诊断报告 · No." + detail.id), element("h1", "report-header-title", detail.projectName || "—"),
+            element("p", "report-header-plan", "诊断方案：" + (detail.planName || "—")), items);
+        return header;
+    }
+
+    /**
+     * @param {object} detail 报告详情
+     * @return {string} 报告当前状态的文字，生成中或已暂停时注明所在段；显示在详情窗口标题下
+     */
+    function buildReportStatusText(detail) {
         const inStage = detail.status === "RUNNING" || detail.status === "PAUSED";
-        const status = (statusLabels[detail.status] || detail.status) + (inStage ? "（" + stageLabels[detail.stage] + "）" : "");
-        return (detail.planName || "—") + " / " + (detail.projectName || "—") + " · 诊断任务 #" + detail.diagnosisTaskId
-            + " · 判定模型：" + judge + " · 报告语言：" + (detail.reportLanguage || "中文") + " · " + status;
+        return (statusLabels[detail.status] || detail.status) + (inStage ? "（" + stageLabels[detail.stage] + "）" : "");
     }
 
     /**
@@ -176,8 +206,8 @@
 
 
     /**
-     * ⓪ 诊断大盘：给决策者看的首页签，一屏三段：被看见（声量与排名）、被信任（信源与准确）、被喜欢（情感与卖点），
-     * 最下面是品牌趋势和竞品对比。
+     * ⓪ 诊断大盘：给决策者看的首页签。自上而下是本次要点、被看见（声量与排名）、推荐漏斗与声量份额、
+     * 被信任（信源与准确）与被喜欢（情感与卖点）、品牌趋势。
      * 数据：summary.dashboard 由 ReportDashboardSummarizer 生成；趋势点 context.trend 是同方案历次任务的大盘数字（最后一个是本报告），
      * 由报告详情接口现读。选了模型筛选时全部换成该模型的数字，不选时是所有模型合计。
      * 卡片下的「较上次」拿趋势的最后两个点相比；没有更早的点时不显示，趋势图只有一个点。
@@ -190,15 +220,15 @@
         const trend = context.trend?.length ? context.trend : [{current:true, dashboard:summary.dashboard}];
         const points = trend.map((point, index) => ({time:point.time, scope:dashboardScope(context, point.dashboard),
             changed:index > 0 && isDashboardSetupChanged(trend[index - 1].dashboard, point.dashboard)})).filter(point => point.scope);
-        const current = points[points.length - 1], previous = points[points.length - 2] || null;
+        // 2. 把各段都要用的数据收在一起：本次与上一次的数字、历次的点、各模型的数字（已按模型筛选时不再拆模型）
+        const board = {context, summary, points, current:points[points.length - 1], previous:points[points.length - 2] || null,
+            models:context.modelFilter ? [] : summary.dashboard.models};
 
-        // 2. 三段指标：被看见一整行，被信任与被喜欢并排
-        const second = element("div", "report-dashboard-pair");
-        second.append(renderDashboardTrust(current, previous), renderDashboardFavor(current, previous));
-        // 3. 趋势与竞品对比并排
-        const charts = element("div", "report-dashboard-charts");
-        charts.append(...renderDashboardCharts(points, dashboardTimeLabels(points), current, previous));
-        panel.append(renderDashboardVisibility(current, previous), second, charts);
+        // 3. 自上而下排开
+        const middle = element("div", "report-dashboard-pair"), lower = element("div", "report-dashboard-pair report-dashboard-pair-cards");
+        middle.append(renderDashboardFunnel(board), renderDashboardShare(board));
+        lower.append(renderDashboardTrust(board), renderDashboardFavor(board));
+        panel.append(...renderDashboardHighlights(context, summary), renderDashboardVisibility(board), middle, lower, renderDashboardTrend(board));
     }
 
     /**
@@ -234,141 +264,298 @@
     }
 
     /**
-     * 大盘里一段指标的标题：彩色标签加副标题，如「被看见 声量与排名」。
-     * @param {string} tone 标签颜色：seen、trust、favor
-     * @param {string} tag 标签文字
+     * 大盘里一段指标的标题：名称加副标题，如「被看见 声量与排名」；三段用同一种样式，不靠颜色区分。
+     * @param {string} tag 名称
      * @param {string} subtitle 副标题
      * @return {HTMLElement} 段标题
      */
-    function dashboardHeading(tone, tag, subtitle) {
+    function dashboardHeading(tag, subtitle) {
         const heading = element("h3", "report-dashboard-heading");
-        heading.append(element("span", "report-dashboard-tag report-dashboard-tag-" + tone, tag), element("span", null, subtitle));
+        heading.append(element("span", "report-dashboard-tag", tag), element("span", null, subtitle));
         return heading;
     }
 
+    /** @return {object} 一个范围里目标那一行的被看见数字 */
+    function targetBrand(scope) {
+        return scope.brands.find(brand => brand.target);
+    }
+
     /**
-     * 被看见 · 声量与排名：提及率、首推率、前三率、平均排名、品牌提及份额五张卡。
-     * @param {{scope:object}} current 本报告的点
-     * @param {{scope:object}|null} previous 上一次任务的点，没有时为 null
+     * 本次要点：把 ⑥ 优化建议里模型归纳的主要发现取前三条放在大盘最上面，每条带「看证据」。
+     * 数据：summary.advice（AdviceGenerator）与 summary.issues。早期报告没有建议时大盘上不占位置；生成失败时写明并指向 ⑥。
+     * @param {object} context 查看入口，见 renderTab
+     * @param {object} summary 报告汇总
+     * @return {HTMLElement[]} 要点区；没有可显示的内容时为空数组
+     */
+    function renderDashboardHighlights(context, summary) {
+        const advice = summary.advice;
+        if (!advice || !summary.issues) return [];
+        const box = element("section", "report-dashboard-highlights"), heading = element("h3", null, "本次要点");
+        heading.append(helpBubble(sectionHelps.highlights));
+        box.append(heading);
+        if (advice.status === "NO_ISSUES") {
+            box.append(element("p", "report-empty", "规则没有发现需要处理的问题。"));
+        } else if (advice.status === "FAILED") {
+            box.append(element("p", "report-empty", advice.errorMessage + "，见「优化建议」。"));
+        } else {
+            const list = element("ol", "report-dashboard-highlight-list");
+            for (const finding of advice.findings.slice(0, 3)) {
+                const item = element("li", null, finding.content + " ");
+                item.append(context.entries.evidence(finding.issueIds));
+                list.append(item);
+            }
+            box.append(list, jumpLink("看全部发现与建议", {tab:"advice"}));
+        }
+        return [box];
+    }
+
+    /**
+     * 被看见 · 声量与排名：提及率、首推率、前三率、平均排名、品牌提及份额五张卡，每张带与竞品的对照。
+     * 报告里有逐题可见度时，前四张卡点进去看的是 ② 的逐题明细，并直接切到对应的一类题；没有时退回 ② 的各模型表。
+     * @param {object} board 大盘各段共用的数据，见 renderDashboard
      * @return {HTMLElement} 这一段
      */
-    function renderDashboardVisibility(current, previous) {
-        const target = scope => scope.brands.find(brand => brand.target);
-        const now = target(current.scope), before = previous ? target(previous.scope) : null;
+    function renderDashboardVisibility(board) {
+        const questions = subtab => board.summary.questionVisibility
+            ? {tab:"visibility", section:"questionVisibility", group:"question-visibility", subtab} : {tab:"visibility", section:"visibility"};
         const cards = element("div", "report-dashboard-cards report-dashboard-cards-5");
-        cards.append(dashboardCard("mentionRate", percent(now.mentionRate), rateChange(now.mentionRate, before?.mentionRate)),
-            dashboardCard("firstChoiceRate", percent(now.firstChoiceRate), rateChange(now.firstChoiceRate, before?.firstChoiceRate)),
-            dashboardCard("top3Rate", percent(now.top3Rate), rateChange(now.top3Rate, before?.top3Rate)),
-            dashboardCard("averageRank", now.averageRank == null ? "—" : now.averageRank.toFixed(2), rankChange(now.averageRank, before?.averageRank)),
-            dashboardCard("mentionShare", percent(now.mentionShare), rateChange(now.mentionShare, before?.mentionShare)));
+        for (const [metric, kind, jump] of [["mentionRate", "rate", questions("missed")], ["firstChoiceRate", "rate", questions("notFirst")],
+            ["top3Rate", "rate", questions("notFirst")], ["averageRank", "rank", questions("notFirst")],
+            ["mentionShare", "rate", {tab:"competitor", section:"brandComparison"}]]) {
+            cards.append(dashboardCard(board, {metric, kind, read:scope => targetBrand(scope)[metric], brandField:metric, jump}));
+        }
         const node = element("section", "report-dashboard-block");
-        node.append(dashboardHeading("seen", "被看见", "声量与排名"), cards);
+        node.append(dashboardHeading("被看见", "声量与排名"), cards);
         return node;
     }
 
     /**
      * 被信任 · 信源与准确：我方内容被引用次数、被引用率、官网引用率、描述准确率四张卡。
-     * @param {{scope:object}} current 本报告的点
-     * @param {{scope:object}|null} previous 上一次任务的点，没有时为 null
+     * @param {object} board 大盘各段共用的数据，见 renderDashboard
      * @return {HTMLElement} 这一段
      */
-    function renderDashboardTrust(current, previous) {
-        const now = current.scope.reputation, before = previous?.scope.reputation;
+    function renderDashboardTrust(board) {
         const cards = element("div", "report-dashboard-cards report-dashboard-cards-2");
-        cards.append(dashboardCard("ownCitations", now.ownCitations == null ? "—" : String(now.ownCitations), countChange(now.ownCitations, before?.ownCitations, "次")),
-            dashboardCard("ownCitedRate", percent(now.ownCitedRate), rateChange(now.ownCitedRate, before?.ownCitedRate)),
-            dashboardCard("ownedRate", percent(now.ownedRate), rateChange(now.ownedRate, before?.ownedRate)),
-            dashboardCard("accurateRate", percent(now.accurateRate), rateChange(now.accurateRate, before?.accurateRate)));
+        for (const [metric, kind, jump] of [["ownCitations", "count", {tab:"source", section:"ownLinks"}], ["ownCitedRate", "rate", {tab:"source", section:"sourceModels"}],
+            ["ownedRate", "rate", {tab:"source", section:"sourceModels"}], ["accurateRate", "rate", {tab:"brand", section:"factErrors"}]]) {
+            cards.append(dashboardCard(board, {metric, kind, read:scope => scope.reputation[metric], jump}));
+        }
         const node = element("section", "report-dashboard-block");
-        node.append(dashboardHeading("trust", "被信任", "信源与准确"), cards);
+        node.append(dashboardHeading("被信任", "信源与准确"), cards);
         return node;
     }
 
     /**
-     * 被喜欢 · 情感与卖点：点名问题的评价分布（正面、中性、负面的占比条），以及品牌正面率、卖点覆盖率两张卡。
-     * @param {{scope:object}} current 本报告的点
-     * @param {{scope:object}|null} previous 上一次任务的点，没有时为 null
+     * 被喜欢 · 情感与卖点：点名问题的评价分布画成环形图（中间是正面率），下面是卖点覆盖率一张卡，各占一整行。
+     * @param {object} board 大盘各段共用的数据，见 renderDashboard
      * @return {HTMLElement} 这一段
      */
-    function renderDashboardFavor(current, previous) {
-        const now = current.scope.reputation, before = previous?.scope.reputation;
-        const box = element("div", "report-dashboard-panel");
-        const sentimentLabel = element("div", "report-dashboard-label", "品牌情感分布");
-        sentimentLabel.append(helpBubble(sectionHelps.sentimentShare));
-        box.append(sentimentLabel);
+    function renderDashboardFavor(board) {
+        const now = board.current.scope.reputation, before = board.previous?.scope.reputation;
+        const box = element("div", "report-dashboard-panel"), label = element("div", "report-dashboard-label", "品牌情感分布");
+        label.append(helpBubble(sectionHelps.sentimentShare));
+        box.append(label);
         if (now.sentimentAnswers) {
-            const bar = element("div", "report-dashboard-stack"), legend = element("div", "report-dashboard-legend report-dashboard-stack-legend");
-            for (const [tone, label, count] of [["positive", "正面", now.positive], ["neutral", "中性", now.neutral], ["negative", "负面", now.negative]]) {
-                const share = count / now.sentimentAnswers, part = element("i", "report-dashboard-stack-" + tone), item = element("span", null, label + " " + percent(share));
-                part.style.width = share * 100 + "%";
-                part.title = label + " " + count + " 条";
-                bar.append(part);
-                item.prepend(element("i", "report-dashboard-stack-" + tone));
-                legend.append(item);
-            }
-            box.append(bar, legend);
+            const parts = [["正面", now.positive, "var(--chart-target)"], ["中性", now.neutral, "var(--chart-muted)"], ["负面", now.negative, "var(--danger)"]]
+                .map(([name, count, color]) => ({label:name, value:count / now.sentimentAnswers, text:count + " 条 · " + percent(count / now.sentimentAnswers), color}));
+            box.append(ringChart(parts, percent(now.positiveRate), "正面"));
         } else {
             box.append(element("p", "report-empty", "暂无数据"));
         }
-        const cards = element("div", "report-dashboard-cards report-dashboard-cards-2");
-        cards.append(dashboardCard("brandPositiveRate", percent(now.positiveRate), rateChange(now.positiveRate, before?.positiveRate)),
-            dashboardCard("sellingPointRate", percent(now.sellingPointRate), rateChange(now.sellingPointRate, before?.sellingPointRate)));
+        // 底部一行：左边是正面率较上次的变化，右边进入明细，与指标卡的底部一致
+        const foot = element("div", "report-dashboard-card-foot"), change = now.sentimentAnswers ? rateChange(now.positiveRate, before?.positiveRate) : null;
+        foot.append(change || element("span"), jumpLink("看正面点与负面点", {tab:"brand", section:"brandPoints"}));
+        box.append(foot);
+        const cards = element("div", "report-dashboard-cards report-dashboard-cards-stack");
+        cards.append(box, dashboardCard(board, {metric:"sellingPointRate", kind:"rate", read:scope => scope.reputation.sellingPointRate, jump:{tab:"brand", section:"brandPoints"}}));
         const node = element("section", "report-dashboard-block");
-        node.append(dashboardHeading("favor", "被喜欢", "情感与卖点"), box, cards);
+        node.append(dashboardHeading("被喜欢", "情感与卖点"), cards);
         return node;
     }
 
     /**
-     * 品牌趋势与竞品对比两块图：趋势可切换提及率、首推率、前三率、平均排名；对比是目标与全部预设竞品的提及份额。
-     * @param {Array<{scope:object, changed:boolean}>} points 趋势点
-     * @param {string[]} labels 趋势横轴文字
-     * @param {{scope:object}} current 本报告的点
-     * @param {{scope:object}|null} previous 上一次任务的点，没有时为 null
-     * @return {HTMLElement[]} 趋势图区与对比图区
+     * 推荐漏斗：没点名的问题里，全部回答从提到目标、到推荐、到排进前三、再到首推，每一步还剩多少，并指出流失最多的是哪一步。
+     * 四个比率的分母都是全部回答，所以第一行“全部回答”固定是 100%。合计的推荐率是后来才加进大盘的，早期报告没有，这时提示重新生成报告内容。
+     * @param {object} board 大盘各段共用的数据，见 renderDashboard
+     * @return {HTMLElement} 这一段
      */
-    function renderDashboardCharts(points, labels, current, previous) {
-        const target = scope => scope.brands.find(brand => brand.target);
-        const now = target(current.scope), before = previous ? target(previous.scope) : null;
+    function renderDashboardFunnel(board) {
+        const target = targetBrand(board.current.scope);
+        const box = dashboardPanel("推荐漏斗", sectionHelps.funnel, target.recommendRate === undefined ? missingContentNotice()
+            : funnelChart([["全部回答", 1], ["被提到", target.mentionRate], ["被推荐", target.recommendRate], ["进前三", target.top3Rate], ["首推", target.firstChoiceRate]]));
+        box.append(jumpLink("逐题看", board.summary.questionVisibility
+            ? {tab:"visibility", section:"questionVisibility", group:"question-visibility", subtab:"all"} : {tab:"visibility", section:"visibility"}));
+        const node = element("section", "report-dashboard-block");
+        node.append(box);
+        return node;
+    }
 
-        // 对比：按提及份额从高到低，份额相同并列同一名次；标题下写名次、份额与较上次
-        const ranked = [...current.scope.brands].sort((left, right) => (right.mentionShare ?? -1) - (left.mentionShare ?? -1));
+    /**
+     * 声量份额：没点名的问题里，目标和每个预设竞品被提到的次数各占多少。品牌不多时画环形图（中间是目标的份额和名次），
+     * 品牌多到环形图分不清时改成横向排行，仍列出全部。
+     * @param {object} board 大盘各段共用的数据，见 renderDashboard
+     * @return {HTMLElement} 这一段
+     */
+    function renderDashboardShare(board) {
+        const now = targetBrand(board.current.scope), before = board.previous ? targetBrand(board.previous.scope) : null;
+        // 按提及份额从高到低，份额相同并列同一名次
+        const ranked = [...board.current.scope.brands].sort((left, right) => (right.mentionShare ?? -1) - (left.mentionShare ?? -1));
         const place = 1 + ranked.filter(brand => (brand.mentionShare ?? -1) > (now.mentionShare ?? -1)).length;
         const hasShare = now.mentionShare != null;
-        const shareItems = ranked.map(brand => ({label:brand.brandName, value:brand.mentionShare ?? 0, text:percent(brand.mentionShare), primary:brand.target}));
-        const compare = dashboardPanel("竞品对比 · 品牌提及份额", sectionHelps.shareCompare,
-            !hasShare ? element("p", "report-empty", "暂无数据") : shareItems.length > DASHBOARD_COLUMN_LIMIT ? rankBars(shareItems) : barChart(shareItems, true));
+        let content = element("p", "report-empty", "暂无数据");
+        if (hasShare && ranked.length > DASHBOARD_COLUMN_LIMIT) {
+            content = rankBars(ranked.map(brand => ({label:brand.brandName, value:brand.mentionShare ?? 0, text:percent(brand.mentionShare), primary:brand.target})));
+        } else if (hasShare) {
+            // 环形图里目标排第一块，用目标的颜色；竞品按份额从高到低，颜色与趋势图里的顺序一致
+            const rivals = ranked.filter(brand => !brand.target);
+            content = ringChart([now, ...rivals].map((brand, index) => ({label:brand.brandName, value:brand.mentionShare ?? 0, text:percent(brand.mentionShare),
+                color:DASHBOARD_COLORS[index % DASHBOARD_COLORS.length], primary:brand.target})), percent(now.mentionShare), "第 " + place + " 名");
+        }
+        const box = dashboardPanel("声量份额", sectionHelps.shareCompare, content);
         if (hasShare) {
             const note = element("p", "report-dashboard-note", "我的品牌：第 " + place + " 名 · " + percent(now.mentionShare));
             const change = rateChange(now.mentionShare, before?.mentionShare);
             if (change) note.append(" · ", ...change.childNodes);
-            compare.querySelector("h3").after(note);
+            box.querySelector("h3").after(note);
         }
-
-        // 趋势：目标一条线，加上本报告里提及份额最高的几个竞品（一种颜色一条线，再多就分不清）；全部竞品见右侧对比。
-        // 更早的任务里没有这个竞品时该点留空。平均排名的纵轴是名次，第 1 名在最上面，线往上走都表示变好
-        const brandNames = [now.brandName, ...ranked.filter(brand => !brand.target).slice(0, DASHBOARD_COLORS.length - 1).map(brand => brand.brandName)];
-        const seriesOf = metric => brandNames.map((name, index) => ({name, primary:index === 0, color:DASHBOARD_COLORS[index % DASHBOARD_COLORS.length],
-            values:points.map(point => point.scope.brands.find(brand => brand.brandName === name)?.[metric] ?? null)}));
-        const trend = dashboardPanel("品牌趋势", sectionHelps.trend, dashboardMetricTabs("dashboard-trend",
-            [["mentionRate", "提及率"], ["firstChoiceRate", "首推率"], ["top3Rate", "前三率"], ["averageRank", "平均排名"]],
-            metric => lineChart(points, labels, seriesOf(metric), metric === "averageRank")));
-        return [trend, compare];
+        box.append(jumpLink("看竞品对比", {tab:"competitor", section:"brandComparison"}));
+        const node = element("section", "report-dashboard-block");
+        node.append(box);
+        return node;
     }
 
     /**
-     * 大盘的一张指标卡：指标名加小问号、大号数字，以及可选的「较上次」。
-     * @param {string} metric 指标键名，名称和小问号里的解释都取自 metricHelps，保证与其他页签同名同义
-     * @param {string} value 已格式化的数值，没有数据时为“—”
-     * @param {HTMLElement|null} change 「较上次」一行，没有可比数据时为 null
+     * 品牌趋势：同一方案历次诊断的提及率、首推率、前三率、平均排名，目标一条粗线，加上本报告里提及份额最高的几个竞品。
+     * 一种颜色一条线，再多就分不清，所以竞品只画前几个；全部竞品见声量份额。更早的任务里没有这个竞品时该点留空。
+     * 平均排名的纵轴是名次，第 1 名在最上面，线往上走都表示变好。
+     * @param {object} board 大盘各段共用的数据，见 renderDashboard
+     * @return {HTMLElement} 这一段
+     */
+    function renderDashboardTrend(board) {
+        const labels = dashboardTimeLabels(board.points);
+        const rivals = board.current.scope.brands.filter(brand => !brand.target)
+            .sort((left, right) => (right.mentionShare ?? -1) - (left.mentionShare ?? -1)).slice(0, DASHBOARD_COLORS.length - 1);
+        const brandNames = [targetBrand(board.current.scope).brandName, ...rivals.map(brand => brand.brandName)];
+        const seriesOf = metric => brandNames.map((name, index) => ({name, primary:index === 0, color:DASHBOARD_COLORS[index % DASHBOARD_COLORS.length],
+            values:board.points.map(point => point.scope.brands.find(brand => brand.brandName === name)?.[metric] ?? null)}));
+        const node = element("section", "report-dashboard-block");
+        node.append(dashboardPanel("品牌趋势", sectionHelps.trend, dashboardMetricTabs("dashboard-trend",
+            [["mentionRate", "提及率"], ["firstChoiceRate", "首推率"], ["top3Rate", "前三率"], ["averageRank", "平均排名"]],
+            metric => lineChart(board.points, labels, seriesOf(metric), metric === "averageRank"))));
+        return node;
+    }
+
+    /**
+     * 大盘的一张指标卡：指标名加小问号（同一行右边是一条历次变化的小折线）、大号数字、与竞品的对照、「较上次」；
+     * 底部可以展开各模型各自的数，并有进入明细的链接。
+     * @param {object} board 大盘各段共用的数据，见 renderDashboard
+     * @param {{metric:string, kind:string, read:function(object):(number|null|undefined), brandField?:string, jump?:object}} spec
+     *     metric 是指标键名，名称和小问号里的解释取自 metricHelps，保证与其他页签同名同义；
+     *     kind 决定数字怎么写、怎么算变好：rate 比率、rank 名次（越小越好）、count 次数；
+     *     read 从一个范围（合计或某个模型）里取这个指标；brandField 有值时在目标和预设竞品之间按这个字段给出名次和竞品最好的数；
+     *     jump 是点「看明细」要去的地方，见 jumpLink
      * @return {HTMLElement} 指标卡
      */
-    function dashboardCard(metric, value, change) {
-        const card = element("div", "report-dashboard-card"), label = element("div", "report-dashboard-label", metricHelps[metric][0]);
-        label.append(helpBubble(metricHelps[metric][1]));
-        card.append(label, element("strong", "report-dashboard-value", value));
+    function dashboardCard(board, spec) {
+        const lowerIsBetter = spec.kind === "rank";
+        const format = value => value == null ? "—" : spec.kind === "rate" ? percent(value) : spec.kind === "rank" ? value.toFixed(2) : String(value);
+        const now = spec.read(board.current.scope), before = board.previous ? spec.read(board.previous.scope) : null;
+        const card = element("div", "report-dashboard-card"), label = element("div", "report-dashboard-label", metricHelps[spec.metric][0]);
+        label.append(helpBubble(metricHelps[spec.metric][1]));
+        // 1. 第一行：指标名，右边一条小折线（有两次以上有数据的诊断才画）；卡片窄到一行放不下时小折线自己折到下一行，不压住指标名
+        const head = element("div", "report-dashboard-card-head");
+        head.append(label);
+        const spark = sparkline(board.points.map(point => spec.read(point.scope)), lowerIsBetter, format);
+        if (spark) head.append(spark);
+        card.append(head, element("strong", "report-dashboard-value", format(now)));
+        // 2. 与竞品的对照：只有按品牌比的指标才有
+        const reference = spec.brandField ? referenceLine(board.current.scope, spec.brandField, lowerIsBetter, format) : null;
+        if (reference) card.append(reference);
+        // 3. 较上次
+        const change = spec.kind === "rate" ? rateChange(now, before) : spec.kind === "rank" ? rankChange(now, before) : countChange(now, before, "次");
         if (change) card.append(change);
+        // 4. 底部：各模型各自的数（有两个以上模型、且没按模型筛选时），以及进入明细的链接
+        const foot = element("div", "report-dashboard-card-foot");
+        if (board.models.length > 1) {
+            const breakdown = element("details", "report-dashboard-models"), list = element("ul");
+            breakdown.append(element("summary", null, "各模型"));
+            for (const model of board.models) {
+                const row = element("li");
+                row.append(element("span", null, model.channelName), element("strong", null, format(spec.read(model))));
+                list.append(row);
+            }
+            breakdown.append(list);
+            foot.append(breakdown);
+        }
+        if (spec.jump) foot.append(jumpLink("看明细", spec.jump));
+        if (foot.childNodes.length) card.append(foot);
         return card;
     }
+
+    /**
+     * 指标卡上与竞品的对照：目标在目标和预设竞品里排第几，以及竞品里最好的是谁、是多少。
+     * @param {object} scope 当前范围的大盘数字
+     * @param {string} field 品牌行里的字段名
+     * @param {boolean} lowerIsBetter 数值越小越好（名次）时为 true
+     * @param {function(number):string} format 数值的写法
+     * @return {HTMLElement|null} 对照的一行；没有预设竞品，或目标、竞品都没有这个数时为 null
+     */
+    function referenceLine(scope, field, lowerIsBetter, format) {
+        const target = targetBrand(scope), rivals = scope.brands.filter(brand => !brand.target && brand[field] != null);
+        if (target[field] == null || !rivals.length) return null;
+        const better = (left, right) => lowerIsBetter ? left < right : left > right;
+        const place = 1 + rivals.filter(brand => better(brand[field], target[field])).length;
+        const best = rivals.reduce((top, brand) => better(brand[field], top[field]) ? brand : top);
+        // 分成两小段：卡片窄、一行放不下时在两段之间换行，不把数字单独甩到下一行
+        const line = element("p", "report-dashboard-reference");
+        line.append(element("span", null, "排第 " + place + " / " + (rivals.length + 1)), " ",
+            element("span", null, (lowerIsBetter ? "竞品最靠前 " : "竞品最高 ") + best.brandName + " " + format(best[field])));
+        return line;
+    }
+
+    /**
+     * 指标卡上指标名右边的小折线：只画走势，不带坐标；鼠标停在上面显示首尾两个数。
+     * @param {Array<number|null|undefined>} values 历次诊断的数值，按时间从早到晚，没有数据的为空
+     * @param {boolean} lowerIsBetter 数值越小越好时为 true，这时把纵向翻过来，让线往上走始终表示变好
+     * @param {function(number):string} format 数值的写法
+     * @return {SVGElement|null} 小折线；有数据的点不足两个时为 null
+     */
+    function sparkline(values, lowerIsBetter, format) {
+        const known = values.map((value, index) => ({value, index})).filter(point => point.value != null);
+        if (known.length < 2) return null;
+        const width = 72, height = 24, pad = 3;
+        const low = Math.min(...known.map(point => point.value)), high = Math.max(...known.map(point => point.value));
+        const xOf = index => pad + (width - pad * 2) * index / (values.length - 1);
+        // 各次的数都一样时画成一条平线，落在中间
+        const yOf = value => high === low ? height / 2 : pad + (height - pad * 2) * (lowerIsBetter ? (value - low) : (high - value)) / (high - low);
+        const chart = svgNode("svg", {viewBox:"0 0 " + width + " " + height, class:"report-dashboard-spark", role:"img"});
+        chart.append(svgNode("title", {}, "历次变化：" + format(known[0].value) + " → " + format(known[known.length - 1].value)),
+            svgNode("polyline", {points:known.map(point => xOf(point.index).toFixed(1) + "," + yOf(point.value).toFixed(1)).join(" "), class:"spark-line"}),
+            svgNode("circle", {cx:xOf(known[known.length - 1].index), cy:yOf(known[known.length - 1].value), r:2.5, class:"spark-dot"}));
+        return chart;
+    }
+
+    /**
+     * 跳到另一个页签某一段内容的链接，大盘上的「看明细」都是它。
+     * 渲染时不绑定事件：页面由 diagnosis-reports.js 处理点击，导出网页由导出脚本处理，两边都是切到目标页签、选中指定的子页签、滚到那一段。
+     * @param {string} text 链接文字
+     * @param {{tab:string, section?:string, group?:string, subtab?:string}} target tab 是目标页签的标识（见 tabs）；
+     *     section 是那一段的标识（sectionHelps 里的键名，section 函数会写在段落的 data-section 上），不给时停在页签顶部；
+     *     group 与 subtab 是要选中的子页签组和子页签
+     * @return {HTMLElement} 链接
+     */
+    function jumpLink(text, target) {
+        const link = element("a", "text-button report-jump", text);
+        link.href = "#";
+        link.dataset.reportJump = target.tab;
+        if (target.section) link.dataset.reportSection = target.section;
+        if (target.subtab) {
+            link.dataset.reportSubtabGroup = target.group;
+            link.dataset.reportSubtab = target.subtab;
+        }
+        return link;
+    }
+
     /**
      * 指标说明的小问号：点开在下方浮出解释，再点一下收起。
      * 用浏览器原生的展开元素，渲染时不绑定事件，页面和导出网页都能开合；“点到别处收起”由页面脚本和导出网页内置脚本各补一条。
@@ -518,11 +705,11 @@
         const ticks = asRank ? Array.from({length:5}, (unused, index) => 1 + (worst - 1) * index / 4) : [0, 0.2, 0.4, 0.6, 0.8, 1];
         for (const tick of ticks) {
             const y = yOf(tick);
-            chart.append(svgNode("line", {x1:left, x2:width - right, y1:y, y2:y, stroke:"#e6ebf2", "stroke-width":1}),
-                svgNode("text", {x:left - 8, y:y + 4, "text-anchor":"end", "font-size":11, fill:"#8a98aa"},
+            chart.append(svgNode("line", {x1:left, x2:width - right, y1:y, y2:y, class:"chart-grid"}),
+                svgNode("text", {x:left - 8, y:y + 4, "text-anchor":"end", class:"chart-axis"},
                     asRank ? "第 " + (Number.isInteger(tick) ? tick : tick.toFixed(1)) + " 名" : Math.round(tick * 100) + "%"));
         }
-        labels.forEach((label, index) => chart.append(svgNode("text", {x:xOf(index), y:height - 12, "text-anchor":"middle", "font-size":11, fill:"#8a98aa"}, label || "本次")));
+        labels.forEach((label, index) => chart.append(svgNode("text", {x:xOf(index), y:height - 12, "text-anchor":"middle", class:"chart-axis"}, label || "本次")));
 
         // 2. 每条线按连续有数据的点分段画；目标线下铺底色，画在最后盖住竞品线
         for (const line of [...series].reverse()) {
@@ -537,12 +724,13 @@
                 const path = segment.map((point, order) => (order ? "L" : "M") + xOf(point.index).toFixed(1) + " " + yOf(point.value).toFixed(1)).join(" ");
                 if (line.primary && segment.length > 1 && !asRank) {
                     chart.append(svgNode("path", {d:path + " L" + xOf(segment[segment.length - 1].index).toFixed(1) + " " + yOf(0) + " L" + xOf(segment[0].index).toFixed(1) + " " + yOf(0) + " Z",
-                        fill:line.color, "fill-opacity":0.08, stroke:"none"}));
+                        class:"chart-area", style:"fill:" + line.color}));
                 }
-                if (segment.length > 1) chart.append(svgNode("path", {d:path, fill:"none", stroke:line.color, "stroke-width":line.primary ? 2.5 : 1.5, "stroke-linejoin":"round"}));
+                if (segment.length > 1) chart.append(svgNode("path", {d:path, class:line.primary ? "chart-line chart-line-primary" : "chart-line", style:"stroke:" + line.color}));
                 for (const point of segment) {
                     const hollow = points[point.index].changed;
-                    const dot = svgNode("circle", {cx:xOf(point.index), cy:yOf(point.value), r:line.primary ? 4 : 3, fill:hollow ? "#ffffff" : line.color, stroke:line.color, "stroke-width":2});
+                    const dot = svgNode("circle", {cx:xOf(point.index), cy:yOf(point.value), r:line.primary ? 4 : 3, class:"chart-dot",
+                        style:"stroke:" + line.color + ";fill:" + (hollow ? "var(--surface)" : line.color)});
                     dot.append(svgNode("title", {}, (line.name ? line.name + " · " : "") + (labels[point.index] || "本次") + " · " + format(point.value)
                         + (hollow ? " · 题目或模型有调整" : "")));
                     chart.append(dot);
@@ -588,35 +776,66 @@
     }
 
     /**
-     * 柱状图：每项一根柱子，柱顶写数值、柱下写名称；重点项（目标）用深色，其余用浅色。
-     * @param {Array<{label:string, value:number, text:string, primary?:boolean}>} items 每根柱子的名称、数值、柱顶文字与是否重点
-     * @param {boolean} asRate 数值是否为比率：是则纵轴按百分比，否则按个数
-     * @return {SVGElement} 柱状图
+     * 环形图：几块加起来是一个整体时用（情感的正中负、各品牌的声量份额），中间写最要紧的那个数，右边列出每一块。
+     * @param {Array<{label:string, value:number, text:string, color:string, primary?:boolean}>} parts 每一块的名称、占比（0 到 1）、
+     *     图例里写的数值、颜色（写设计变量）与是否重点；按传入的顺序从正上方顺时针排
+     * @param {string} centerValue 中间的大字
+     * @param {string} centerLabel 大字下面的小字
+     * @return {HTMLElement} 环形图加图例
      */
-    function barChart(items, asRate) {
-        const width = 420, height = 280, left = 40, right = 12, top = 24, bottom = 36;
-        const plotWidth = width - left - right, plotHeight = height - top - bottom;
-        // 纵轴上限取整：比率按 10% 进位，个数按 5 的倍数进位，保证最高的柱子顶上还放得下数值
-        const highest = Math.max(...items.map(item => item.value), 0);
-        const ceiling = asRate ? Math.max(0.1, Math.ceil(highest * 10 - 1e-9) / 10) : Math.max(5, Math.ceil(highest / 5) * 5);
-        const chart = svgNode("svg", {viewBox:"0 0 " + width + " " + height, class:"report-dashboard-svg", role:"img"});
-        for (let tick = 0; tick <= 5; tick++) {
-            const y = top + plotHeight * (1 - tick / 5), value = ceiling * tick / 5;
-            chart.append(svgNode("line", {x1:left, x2:width - right, y1:y, y2:y, stroke:"#e6ebf2", "stroke-width":1}),
-                svgNode("text", {x:left - 8, y:y + 4, "text-anchor":"end", "font-size":11, fill:"#8a98aa"}, asRate ? Math.round(value * 100) + "%" : String(value)));
+    function ringChart(parts, centerValue, centerLabel) {
+        const chart = svgNode("svg", {viewBox:"0 0 200 200", class:"report-dashboard-ring-svg", role:"img"});
+        chart.append(svgNode("circle", {cx:100, cy:100, r:72, class:"chart-ring-track"}));
+        // 每一块都是同一个圆的一段：把圆周当作 100，用虚线“画多长、空多长”截出这一段，再用偏移接在上一块后面；
+        // 圆默认从右侧起笔，转 -90 度改成从正上方开始。相邻两块之间留一点缝
+        let start = 0;
+        for (const part of parts) {
+            const length = part.value * 100, drawn = Math.max(length - 0.7, 0.2);
+            if (length > 0) {
+                const segment = svgNode("circle", {cx:100, cy:100, r:72, pathLength:100, class:"chart-ring-segment", transform:"rotate(-90 100 100)",
+                    "stroke-dasharray":drawn.toFixed(2) + " " + (100 - drawn).toFixed(2), "stroke-dashoffset":(-start).toFixed(2), style:"stroke:" + part.color});
+                segment.append(svgNode("title", {}, part.label + " · " + part.text));
+                chart.append(segment);
+            }
+            start += length;
         }
-        const slot = plotWidth / items.length, barWidth = Math.min(44, slot * 0.6);
-        items.forEach((item, index) => {
-            const center = left + slot * (index + 0.5), barHeight = plotHeight * item.value / ceiling;
-            const name = item.label.length > 7 ? item.label.slice(0, 6) + "…" : item.label;
-            const bar = svgNode("rect", {x:center - barWidth / 2, y:top + plotHeight - barHeight, width:barWidth, height:barHeight, rx:4,
-                fill:item.primary ? DASHBOARD_COLORS[0] : "#d6e4fb"});
-            bar.append(svgNode("title", {}, item.label + " · " + item.text));
-            chart.append(bar,
-                svgNode("text", {x:center, y:top + plotHeight - barHeight - 6, "text-anchor":"middle", "font-size":12, "font-weight":600, fill:"#33465e"}, item.text),
-                svgNode("text", {x:center, y:height - 14, "text-anchor":"middle", "font-size":11, fill:"#5a6f8a"}, name));
+        chart.append(svgNode("text", {x:100, y:100, "text-anchor":"middle", class:"chart-ring-value"}, centerValue),
+            svgNode("text", {x:100, y:124, "text-anchor":"middle", class:"chart-ring-label"}, centerLabel));
+        const legend = element("ul", "report-dashboard-ring-legend");
+        for (const part of parts) {
+            const item = element("li", part.primary ? "report-dashboard-ring-primary" : null), swatch = element("i");
+            swatch.style.background = part.color;
+            item.append(swatch, element("span", null, part.label), element("strong", null, part.text));
+            legend.append(item);
+        }
+        const box = element("div", "report-dashboard-ring");
+        box.append(chart, legend);
+        return box;
+    }
+
+    /**
+     * 漏斗图：几个分母相同、一步比一步少的比率，逐行画成居中的横条，写出每一步相对上一步还留下多少，最后指出流失最多的一步。
+     * @param {Array<[string, number|null]>} steps 各步的名称与比率，按从多到少的顺序；第一步是作为分母的全体（比率为 1）
+     * @return {HTMLElement} 漏斗图
+     */
+    function funnelChart(steps) {
+        const box = element("div", "report-dashboard-funnel");
+        let weakest = null;
+        steps.forEach(([label, rate], index) => {
+            const row = element("div", "report-dashboard-funnel-row"), track = element("span", "report-dashboard-funnel-track"), bar = element("i");
+            bar.style.width = (rate == null ? 0 : rate * 100) + "%";
+            track.append(bar);
+            // 相对上一步还留下多少；上一步是 0 或没有数据时算不出来，不写
+            const previous = index ? steps[index - 1][1] : null;
+            const kept = previous ? rate / previous : null;
+            if (kept != null && (!weakest || kept < weakest.kept)) weakest = {kept, from:steps[index - 1][0], to:label};
+            // 第二步相对全体留下的就是它自己的比率，不重复写
+            row.append(element("span", "report-dashboard-funnel-name", label), track, element("strong", "report-dashboard-funnel-value", percent(rate)),
+                element("span", "report-dashboard-funnel-kept", kept == null || index < 2 ? "" : "留下 " + percent(kept)));
+            box.append(row);
         });
-        return chart;
+        if (weakest) box.append(element("p", "report-dashboard-note", "流失最多的一步：" + weakest.from + " → " + weakest.to + "，只留下 " + percent(weakest.kept) + "。"));
+        return box;
     }
 
     /**
@@ -644,7 +863,7 @@
             grid.append(item);
         }
         // 这份报告特有的情况直接显示在页面上，不收进小问号
-        const offTargetNote = (offBrand ? "有 " + offBrand + " 条回答的问题在方案里标为品牌认知，但问的不是目标，不计入 ③ 品牌认知。" : "")
+        const offTargetNote = (offBrand ? "有 " + offBrand + " 条回答的问题在方案里标为品牌认知，但问的不是目标，不计入「品牌认知」。" : "")
             + (offComparison ? "有 " + offComparison + " 条回答的问题标为竞品比较，但问题里没有目标：其中的维度胜负只计入明确说到目标的，其余照常统计。" : "");
         panel.append(section("样本说明", sectionHelps.sample, ...(offTargetNote ? [element("p", "help", offTargetNote)] : []), grid));
         panel.append(section("各模型核心指标", sectionHelps.coreMetrics,
@@ -664,7 +883,7 @@
         const advice = summary.advice;
         if (!summary.issues || !summary.advice) return missingContentNotice();
         if (advice.status === "NO_ISSUES") return element("p", "report-empty", "规则没有发现需要处理的问题。");
-        if (advice.status === "FAILED") return element("p", "report-empty", advice.errorMessage + "，见 ⑥ 优化建议。");
+        if (advice.status === "FAILED") return element("p", "report-empty", advice.errorMessage + "，见「优化建议」。");
         const box = element("div", "report-dimension-list");
         box.append(element("h4", null, "主要发现"));
         for (const finding of advice.findings) box.append(adviceItem(context, finding.content, null, null, finding.issueIds));
@@ -685,6 +904,7 @@
             table(["模型", "非品牌回答", "提及率", "推荐率", "首推率", "平均排名", "问题覆盖率", "稳定性"], ofModel(context, summary.models).map(model => [
                 model.channelName + " · " + model.modelName, model.nonBrandAnswers, percent(model.mentionRate), percent(model.recommendRate),
                 percent(model.firstChoiceRate), model.averageRank ?? "—", percent(model.questionCoverage), percent(model.stability)]))));
+        panel.append(renderQuestionVisibility(context, summary));
         const strengthKeys = Object.keys(strengthLabels);
         panel.append(section("推荐强度（非品牌问题中提到目标时）", sectionHelps.strength,
             table(["模型", ...strengthKeys.map(key => strengthLabels[key])], ofModel(context, summary.strength).map(row => [
@@ -694,6 +914,77 @@
             dimensionList(context, "用户选择标准", "未提到目标的回答强调了什么", summary.criteria),
             dimensionList(context, "用户顾虑", "未提到目标的回答提醒了什么", summary.concerns));
         panel.append(section("推荐理由与用户关注点", sectionHelps.focus, lists));
+    }
+
+    /**
+     * ② 逐题明细：每道没点名的题上目标有没有被提到、被推荐、被首推，按结果分成四类，各用一个子页签列出；
+     * ⓪ 诊断大盘的提及率、首推率等卡片点「看明细」到的就是这里。
+     * 数据：summary.questionVisibility，由 ReportVisibilitySummarizer 生成，每道题带各模型的次数；选了模型筛选时只算该模型。
+     * 早期报告没有这份数据，提示重新生成报告内容。
+     * @param {object} context 模型筛选与查看入口，见 renderTab
+     * @param {object} summary 报告汇总
+     * @return {HTMLElement} 逐题明细一段
+     */
+    function renderQuestionVisibility(context, summary) {
+        if (!summary.questionVisibility) return section("逐题明细（非品牌问题）", sectionHelps.questionVisibility, missingContentNotice());
+        // 1. 每道题把当前筛选范围内各模型的次数加起来；所选模型没问过的题不列
+        const rows = summary.questionVisibility.map(question => {
+            const channels = ofModel(context, question.channels);
+            const sum = key => channels.reduce((total, channel) => total + channel[key], 0);
+            const ranked = sum("rankedAnswers");
+            // 可查看的回答：优先给一条没提到目标的，都提到了就给一条提到的
+            const sample = channels.find(channel => channel.missedResultId != null)?.missedResultId
+                ?? channels.find(channel => channel.mentionedResultId != null)?.mentionedResultId;
+            return {question, answers:sum("answers"), mentioned:sum("mentioned"), recommended:sum("recommended"), top3:sum("top3"), firstChoice:sum("firstChoice"),
+                averageRank:ranked ? sum("rankSum") / ranked : null, sample};
+        }).filter(row => row.answers > 0);
+        // 2. 每道题归到四类里的一类：首推过、推荐过但没首推、提到了但没推荐、没提到，看这道题最好的那次回答到了哪一步
+        const kindOf = row => row.firstChoice ? "first" : row.recommended ? "notFirst" : row.mentioned ? "notRecommended" : "missed";
+        const kinds = [["all", "全部"], ["missed", "没提到"], ["notRecommended", "提到未推荐"], ["notFirst", "推荐未首推"], ["first", "首推过"]];
+        const rowsOf = kind => kind === "all" ? rows : rows.filter(row => kindOf(row) === kind);
+        const withRegion = rows.some(row => row.question.region);
+
+        // 3. 先用一句话写出这份报告的分布，再按类别分子页签列出
+        const group = element("div", "report-subtab-group"); group.dataset.subtabGroup = "question-visibility";
+        const bar = element("div", "report-subtabs"); bar.setAttribute("role", "tablist");
+        group.append(bar);
+        kinds.forEach(([kind, title], index) => {
+            const tab = element("a", "report-subtab", title + " " + rowsOf(kind).length);
+            tab.href = "#"; tab.dataset.subtab = kind;
+            tab.setAttribute("role", "tab"); tab.setAttribute("aria-selected", String(index === 0));
+            bar.append(tab);
+            const content = element("div"); content.dataset.subtabPanel = kind; content.hidden = index > 0;
+            content.append(questionTable(context, rowsOf(kind), withRegion));
+            group.append(content);
+        });
+        const lead = element("p", "help", "共 " + rows.length + " 道题：" + rowsOf("missed").length + " 道没提到目标，" + rowsOf("notRecommended").length
+            + " 道提到了但没推荐，" + rowsOf("notFirst").length + " 道推荐过但没首推，" + rowsOf("first").length + " 道首推过。");
+        return section("逐题明细（非品牌问题）", sectionHelps.questionVisibility, lead, group);
+    }
+
+    /**
+     * 逐题明细的表格：每道题一行，写出回答数和提到、推荐、进前三、首推的次数与平均排名，最后一列可以查看一条回答原文。
+     * @param {object} context 查看入口，见 renderTab
+     * @param {object[]} rows 要列出的题，见 renderQuestionVisibility
+     * @param {boolean} withRegion 是否带地域一列；报告里有题分了地域时才带
+     * @return {HTMLElement} 可横向滚动的表格
+     */
+    function questionTable(context, rows, withRegion) {
+        const wrapper = table(["序号", "问题", ...(withRegion ? ["地域"] : []), "回答", "提到", "推荐", "进前三", "首推", "平均排名"], rows.map(row => [
+            row.question.sortOrder, row.question.text, ...(withRegion ? [row.question.region || "—"] : []), row.answers, row.mentioned, row.recommended,
+            row.top3, row.firstChoice, row.averageRank == null ? "—" : row.averageRank.toFixed(2)]), withRegion ? 3 : 2);
+        // 表格辅助函数只写文字，查看入口这一列在这里补上；没有数据时表里只有一行占满整行的提示，把它也加宽一列
+        const tableNode = wrapper.querySelector("table"), heading = element("th", "report-answer-column", "回答原文");
+        heading.scope = "col";
+        tableNode.tHead.rows[0].append(heading);
+        if (!rows.length) tableNode.tBodies[0].rows[0].cells[0].colSpan += 1;
+        rows.forEach((row, index) => {
+            // 这一列只有查看入口，打印时入口不出现，整列按这个类名一起隐藏
+            const cell = tableNode.tBodies[0].rows[index].insertCell();
+            cell.className = "report-answer-column";
+            if (row.sample != null) cell.append(context.entries.answer(row.sample));
+        });
+        return wrapper;
     }
 
     /**
@@ -1134,6 +1425,9 @@
      */
     function section(title, help, ...children) {
         const node = element("section", "report-section"), heading = element("h3", null, title);
+        // 这一段的标识取它在 sectionHelps 里的键名，大盘的「看明细」按它定位
+        const key = Object.keys(sectionHelps).find(name => sectionHelps[name] === help);
+        if (key) node.dataset.section = key;
         if (help) heading.append(helpBubble(help));
         node.append(heading, ...children);
         return node;
@@ -1183,5 +1477,5 @@
         return context.modelFilter ? rows.filter(row => String(row.channelId) === context.modelFilter) : rows;
     }
 
-    window.DiagnosisReportView = Object.freeze({statusLabels, stageLabels, tabs, buildReportNote, buildModelFilterNote, renderTab, renderEvidence, selectSubtab});
+    window.DiagnosisReportView = Object.freeze({statusLabels, stageLabels, tabs, buildReportHeader, buildReportStatusText, buildModelFilterNote, renderTab, renderEvidence, selectSubtab});
 })();

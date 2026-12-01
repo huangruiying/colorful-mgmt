@@ -7,7 +7,7 @@
  */
 (() => {
     const view = window.DiagnosisReportView;
-    const byId = id => document.getElementById(id);
+    const {byId, element, button, showMessage} = window.AdminDom;
     const createDialog = byId("create-report-dialog"), detailDialog = byId("report-detail-dialog"), answerDialog = byId("answer-dialog");
     const evidenceDialog = byId("evidence-dialog");
     // 报告列表每页条数；查询参数与「下一页」是否可用共用
@@ -35,21 +35,14 @@
     const answerRequests = window.AdminAsync.createRequestScope();
     const createRequests = window.AdminAsync.createRequestScope();
     const active = status => status === "PENDING" || status === "RUNNING";
-    const time = value => value?.replace("T", " ") || "—";
-    const show = (id, text) => { byId(id).textContent = text; byId(id).hidden = !text; };
-    const listPoller = window.AdminAsync.createPoller(readReportList, error => show("report-error", error.message));
-    const detailPoller = window.AdminAsync.createPoller(readReportDetail, error => show("detail-error", error.message));
+    const time = window.AdminFormat.dateTime;
+    const listPoller = window.AdminAsync.createPoller(readReportList, error => showMessage("report-error", error.message));
+    const detailPoller = window.AdminAsync.createPoller(readReportDetail, error => showMessage("detail-error", error.message));
     const loadList = listPoller.refresh;
-    const element = (tag, className, text) => {
-        const node = document.createElement(tag);
-        if (className) node.className = className;
-        if (text != null) node.textContent = text;
-        return node;
-    };
     // 页面上的「看证据」「看回答」是按钮，点开本页的证据、回答弹窗；导出网页另有自己的入口
     const pageEntries = Object.freeze({
-        evidence:issueIds => entryButton("看证据（" + issueIds.join("、") + "）", () => openEvidence(issueIds)),
-        answer:resultId => entryButton("看回答", () => openAnswer(resultId))
+        evidence:issueIds => button("看证据（" + issueIds.join("、") + "）", () => openEvidence(issueIds)),
+        answer:resultId => button("看回答", () => openAnswer(resultId))
     });
 
     /**
@@ -62,7 +55,7 @@
         if (byId("filter-status").value) query.set("status", byId("filter-status").value);
         const result = await request("/diagnosis-reports?" + query, {signal:ticket.signal});
         if (!ticket.isCurrent()) return false;
-        show("report-error", "");
+        showMessage("report-error", "");
         const rows = byId("report-list"); rows.replaceChildren();
         if (!result.items.length) {
             const cell = rows.insertRow().insertCell(); cell.colSpan = 6; cell.className = "table-message";
@@ -76,9 +69,7 @@
             row.insertCell().append(statusBadge(item.status), ...stageNote(item));
             row.insertCell().textContent = progressText(item.progress);
             row.insertCell().textContent = time(item.createdAt);
-            const viewButton = element("button", "text-button", "查看"); viewButton.type = "button";
-            viewButton.addEventListener("click", () => openDetail(item.id).catch(error => show("report-error", error.message)));
-            row.insertCell().append(viewButton);
+            row.insertCell().append(button("查看", () => openDetail(item.id).catch(error => showMessage("report-error", error.message))));
         }
         byId("report-page-info").textContent = "第 " + (page + 1) + " 页 · 共 " + result.total + " 份";
         byId("report-previous").disabled = page === 0;
@@ -134,7 +125,7 @@
 
     /** 读取全部候选任务；关闭窗口或再次打开时，旧候选请求不再回填。 */
     const openCreate = preselectedTaskId => createRequests.run(async ticket => {
-        show("create-error", "");
+        showMessage("create-error", "");
         const select = byId("create-task");
         select.disabled = true; byId("submit-create").disabled = true;
         select.replaceChildren(new Option("正在加载…", ""));
@@ -160,15 +151,15 @@
     async function submitCreate(event) {
         event.preventDefault();
         if (creating || !byId("create-task").value) return;
-        creating = true; byId("submit-create").disabled = true; show("create-error", "");
+        creating = true; byId("submit-create").disabled = true; showMessage("create-error", "");
         try {
             const created = await request("/diagnosis-reports/diagnosis-tasks/" + Number(byId("create-task").value),
                 {method:"POST", body:JSON.stringify({reportLanguage:byId("create-language").value.trim()})});
             createDialog.close();
-            show("report-success", "已开始生成报告 #" + created.id + "，共 " + created.progress.total + " 条有效回答待判定。");
+            showMessage("report-success", "已开始生成报告 #" + created.id + "，共 " + created.progress.total + " 条有效回答待判定。");
             page = 0; await loadList();
             await openDetail(created.id);
-        } catch (error) { show("create-error", error.message); }
+        } catch (error) { showMessage("create-error", error.message); }
         finally { creating = false; byId("submit-create").disabled = false; }
     }
 
@@ -178,10 +169,12 @@
      */
     async function openDetail(id) {
         detailPoller.stop(); answerRequests.cancel(); answerDialog.close();
-        reportId = id; report = null; activeTab = view.tabs[0].key; modelFilter = ""; activeSubtabs = {}; show("detail-error", "");
+        reportId = id; report = null; activeTab = view.tabs[0].key; modelFilter = ""; activeSubtabs = {}; showMessage("detail-error", "");
         byId("report-actions").replaceChildren();
         byId("export-report-html").hidden = true;
         byId("report-detail-title").textContent = "诊断报告 #" + id;
+        byId("report-detail-note").textContent = "";
+        byId("report-header").replaceChildren();
         byId("report-panel").replaceChildren(element("p", "help", "正在加载…"));
         if (!detailDialog.open) detailDialog.showModal();
         document.body.classList.add("task-dialog-open");
@@ -198,9 +191,11 @@
         const id = reportId;
         const detail = await request("/diagnosis-reports/" + id, {signal:ticket.signal});
         if (!ticket.isCurrent() || reportId !== id || !detailDialog.open) return false;
-        show("detail-error", "");
+        showMessage("detail-error", "");
         report = detail;
-        byId("report-detail-note").textContent = view.buildReportNote(detail);
+        // 标题下只写当前状态；项目、方案、任务、判定模型等写在正文顶部的报告抬头里
+        byId("report-detail-note").textContent = view.buildReportStatusText(detail);
+        byId("report-header").replaceChildren(view.buildReportHeader(detail));
         renderModelFilter();
         renderActions();
         byId("export-report-html").hidden = detail.status !== "SUCCEEDED";
@@ -247,6 +242,24 @@
             const selected = activeSubtabs[group.dataset.subtabGroup];
             if (selected != null) view.selectSubtab(group, selected);
         });
+    }
+
+    /**
+     * 跳到报告里别的页签的某一段：⓪ 诊断大盘的「看明细」用它，从一个数直接看到它背后的明细。
+     * 切到目标页签，选好那一段要看的子页签，再把那一段滚到页签栏下面；链接没指定哪一段时滚到这个页签的开头。
+     * @param {{reportJump:string, reportSection:(string|undefined), reportSubtabGroup:(string|undefined), reportSubtab:(string|undefined)}} target
+     *     链接上写的目标：页签、那一段的标识、要选中的子页签所在的组和子页签，见 DiagnosisReportView 的 jumpLink
+     */
+    function openReportSection(target) {
+        // 1. 切页签；要选中的子页签先记下来，重绘时按它选中
+        activeTab = target.reportJump;
+        if (target.reportSubtab) activeSubtabs[target.reportSubtabGroup] = target.reportSubtab;
+        renderTabs(); renderPanel();
+        // 2. 滚到目标那一段。页签栏固定在顶部会盖住内容，留出它的高度；窄屏时页签栏会折成几行，所以现量
+        const panel = byId("report-panel");
+        const section = (target.reportSection && panel.querySelector('[data-section="' + target.reportSection + '"]')) || panel;
+        section.style.scrollMarginTop = byId("report-tabs").offsetHeight + 12 + "px";
+        section.scrollIntoView({block:"start"});
     }
 
     /** @return {HTMLElement} 两段进度：① 判定每条回答 → ② 生成报告内容，各段标出状态，判定段附带已判定条数，第 2 段列出四个子步骤 */
@@ -327,15 +340,15 @@
 
     /** 「导出网页」按钮：导出期间禁用并显示进度，失败时在详情顶部提示原因；网页由 DiagnosisReportExport 组装和下载。 */
     async function exportReportHtml() {
-        const button = byId("export-report-html");
-        button.disabled = true; button.textContent = "正在准备…"; show("detail-error", "");
+        const exportButton = byId("export-report-html");
+        exportButton.disabled = true; exportButton.textContent = "正在准备…"; showMessage("detail-error", "");
         try {
             await window.DiagnosisReportExport.downloadReport(report, {modelFilter, modelName:selectedModelName(),
-                onProgress:(done, total) => { button.textContent = "正在读取回答 " + done + "/" + total; }});
+                onProgress:(done, total) => { exportButton.textContent = "正在读取回答 " + done + "/" + total; }});
         } catch (error) {
-            show("detail-error", "导出失败：" + error.message);
+            showMessage("detail-error", "导出失败：" + error.message);
         } finally {
-            button.disabled = false; button.textContent = "导出网页";
+            exportButton.disabled = false; exportButton.textContent = "导出网页";
         }
     }
 
@@ -368,10 +381,9 @@
      * @return {HTMLElement} 操作按钮，提交期间禁用
      */
     function actionButton(text, action, confirmText, primary) {
-        const button = element("button", (primary ? "primary-button" : "refresh-button") + " report-action-button", text);
-        button.type = "button"; button.disabled = acting;
-        button.addEventListener("click", () => runReportAction(action, confirmText));
-        return button;
+        const node = button(text, () => runReportAction(action, confirmText), (primary ? "primary-button" : "refresh-button") + " report-action-button");
+        node.disabled = acting;
+        return node;
     }
 
     /**
@@ -382,29 +394,17 @@
     async function runReportAction(action, confirmText) {
         if (acting || (confirmText && !window.confirm(confirmText))) return;
         const owner = reportId;
-        acting = true; show("detail-error", ""); renderActions();
+        acting = true; showMessage("detail-error", ""); renderActions();
         try {
             await request("/diagnosis-reports/" + owner + "/" + action, {method:"POST"});
             if (reportId !== owner || !detailDialog.open) return;
             await Promise.all([detailPoller.refresh(), loadList()]);
         } catch (error) {
-            if (reportId === owner) show("detail-error", error.message);
+            if (reportId === owner) showMessage("detail-error", error.message);
         } finally {
             acting = false;
             if (reportId === owner && report) renderActions();
         }
-    }
-
-    /**
-     * 页面上的查看入口按钮。
-     * @param {string} text 按钮文字
-     * @param {function():void} onClick 点击时打开对应弹窗
-     * @return {HTMLElement} 按钮
-     */
-    function entryButton(text, onClick) {
-        const button = element("button", "text-button", text); button.type = "button";
-        button.addEventListener("click", onClick);
-        return button;
     }
 
     /**
@@ -422,7 +422,7 @@
     const openAnswer = resultId => answerRequests.run(async ticket => {
         const owner = reportId, taskId = report.diagnosisTaskId;
         answerId = resultId;
-        show("answer-error", "");
+        showMessage("answer-error", "");
         byId("answer-content").textContent = "正在加载…";
         byId("answer-note").textContent = "";
         if (!answerDialog.open) answerDialog.showModal();
@@ -433,7 +433,7 @@
             MarkdownView.render(byId("answer-content"), answer.answerText || "无回答正文");
         } catch (error) {
             if (ticket.isCurrent() && answerDialog.open && reportId === owner) {
-                byId("answer-content").textContent = ""; show("answer-error", error.message);
+                byId("answer-content").textContent = ""; showMessage("answer-error", error.message);
             }
         }
     });
@@ -442,7 +442,7 @@
     byId("report-filters").addEventListener("submit", event => { event.preventDefault(); page = 0; loadList(); });
     byId("report-previous").addEventListener("click", () => { page--; loadList(); });
     byId("report-next").addEventListener("click", () => { page++; loadList(); });
-    byId("new-report").addEventListener("click", () => openCreate(null).catch(error => show("create-error", error.message)));
+    byId("new-report").addEventListener("click", () => openCreate(null).catch(error => showMessage("create-error", error.message)));
     byId("close-create").addEventListener("click", () => { if (!creating) createDialog.close(); });
     byId("cancel-create").addEventListener("click", () => { if (!creating) createDialog.close(); });
     byId("create-report-form").addEventListener("submit", submitCreate);
@@ -455,8 +455,10 @@
     document.addEventListener("click", event => {
         document.querySelectorAll(".report-help[open]").forEach(help => { if (!help.contains(event.target)) help.open = false; });
     });
-    // 子页签是渲染出的链接，点击只切换同组的内容，并按组记住所选项
+    // 报告内容里渲染出的两种链接：「看明细」跳到别的页签的某一段；子页签只切换同组的内容，并按组记住所选项
     byId("report-panel").addEventListener("click", event => {
+        const jump = event.target.closest("[data-report-jump]");
+        if (jump) { event.preventDefault(); openReportSection(jump.dataset); return; }
         const subtab = event.target.closest("[data-subtab]");
         if (!subtab) return;
         event.preventDefault();
@@ -490,7 +492,7 @@
         loadList();
         if (detailDialog.open) detailPoller.refresh();
         if (answerDialog.open && answerId != null) openAnswer(answerId);
-        if (createDialog.open) openCreate(byId("create-task").value).catch(error => show("create-error", error.message));
+        if (createDialog.open) openCreate(byId("create-task").value).catch(error => showMessage("create-error", error.message));
     });
-    loadList().then(() => preselected ? openCreate(preselected) : null).catch(error => show("report-error", error.message));
+    loadList().then(() => preselected ? openCreate(preselected) : null).catch(error => showMessage("report-error", error.message));
 })();

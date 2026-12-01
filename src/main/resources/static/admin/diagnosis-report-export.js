@@ -7,12 +7,7 @@
  */
 (() => {
     const view = window.DiagnosisReportView;
-    const element = (tag, className, text) => {
-        const node = document.createElement(tag);
-        if (className) node.className = className;
-        if (text != null) node.textContent = text;
-        return node;
-    };
+    const element = window.AdminDom.element;
 
     /**
      * 组装并下载报告的导出网页；回答原文逐条读取，任一条失败就不下载，避免文件缺内容。
@@ -20,13 +15,12 @@
      * @param {{modelFilter:string, modelName:string, onProgress:function(number, number):void}} options
      *     modelFilter 为当前筛选的模型 ID（空字符串为全部模型）；modelName 为筛选说明中显示的模型名称；
      *     onProgress 每读完一条回答回调一次，参数为已读条数和总条数
-     * @return {Promise<void>} 交给浏览器下载后完成；读取回答失败时以该错误拒绝
+     * @return {Promise<void>} 交给浏览器下载后完成；读取回答或字体文件失败时以该错误拒绝
      */
     async function downloadReport(report, {modelFilter, modelName, onProgress}) {
-        // 1. 抬头：报告编号、所属任务与判定模型、导出时间，有模型筛选时一并注明
+        // 1. 抬头：与系统里同一块报告抬头，末尾多一项导出时间；有模型筛选时一并注明
         const documentNode = element("article", "report-export");
-        documentNode.append(element("h1", null, "诊断报告 #" + report.id), element("p", "report-export-note", view.buildReportNote(report)),
-            element("p", "report-export-note", "导出时间：" + window.AdminFormat.dateTime(new Date())));
+        documentNode.append(view.buildReportHeader(report, [["导出时间", window.AdminFormat.dateTime(new Date())]]));
         if (modelFilter) documentNode.append(view.buildModelFilterNote(modelName));
 
         // 2. 页签栏与各页签内容；查看入口是打开弹窗的链接，同时收集正文引用到的证据和回答
@@ -51,8 +45,9 @@
                 (answer.channelName || "—") + " · 问题：" + (answer.questionText || "—"), body));
         }
 
-        // 5. 交给公共导出模块，附上切换页签、打开弹窗的脚本；文件名带方案名与报告编号，便于区分多份报告
-        window.AdminHtmlExport.downloadPage(documentNode, {
+        // 5. 交给公共导出模块，附上切换页签、打开弹窗的脚本；文件名带方案名与报告编号，便于区分多份报告。
+        //    导出模块要把页面用的字体文件读进网页，等它完成；读不到时这里一并失败，由报告页提示
+        await window.AdminHtmlExport.downloadPage(documentNode, {
             title:"诊断报告-" + (report.planName || "未命名方案") + "-" + report.id, bodyClass:"diagnosis-page",
             script:"(" + exportPageScript + ")();"});
     }
@@ -99,13 +94,14 @@
         const tabBar = element("div", "report-tabs");
         tabBar.setAttribute("role", "tablist");
         documentNode.append(tabBar);
-        view.tabs.forEach(({key, title}, index) => {
+        view.tabs.forEach(({key, title, chapter}, index) => {
             const tab = element("a", "report-tab", title);
             tab.href = "#"; tab.dataset.exportTab = key;
             tab.setAttribute("role", "tab"); tab.setAttribute("aria-selected", String(index === 0));
             tabBar.append(tab);
             const panel = element("section");
-            panel.dataset.exportPanel = key; panel.hidden = index > 0;
+            // 页签标题同时记在内容上：打印时页签栏不出现，各页签依次排开，用它当每一部分的标题，有章节号的前面加上（如“1 诊断概览”）
+            panel.dataset.exportPanel = key; panel.dataset.exportTitle = chapter ? chapter + " " + title : title; panel.hidden = index > 0;
             view.renderTab(context, panel, key, summary);
             documentNode.append(panel);
         });
@@ -152,29 +148,49 @@
 
     /**
      * 导出网页内置的脚本：点页签切换显示的内容；点页签内的子页签只切换自己那一组的内容（子页签组可以套在另一组里）；
+     * 点 ⓪ 诊断大盘的「看明细」切到目标页签、选好子页签并滚到那一段（与报告页的 openReportSection 做同样的事）；
      * 指标说明的小问号由浏览器原生开合，这里补上“点到别处收起”；点「看证据」「看回答」打开对应弹窗，
      * 点「返回报告」或弹窗外的遮罩关闭，弹窗可以叠开。
      * 只在导出的网页里运行，不在系统页面中调用；以源码形式写入网页，因此不引用本文件的其他变量（子页签切换与 DiagnosisReportView.selectSubtab 做同样的事）。
      */
     function exportPageScript() {
+        // 显示一个页签的内容，其余隐藏
+        const showTab = key => {
+            document.querySelectorAll("[data-export-tab]").forEach(item => item.setAttribute("aria-selected", String(item.dataset.exportTab === key)));
+            document.querySelectorAll("[data-export-panel]").forEach(panel => { panel.hidden = panel.dataset.exportPanel !== key; });
+        };
+        // 选中一组子页签里的一个；只处理直接属于这一组的子页签和内容，里层那组保持原样
+        const selectSubtab = (group, key) => {
+            const own = selector => [...group.querySelectorAll(selector)].filter(node => node.closest("[data-subtab-group]") === group);
+            own("[data-subtab]").forEach(item => item.setAttribute("aria-selected", String(item.dataset.subtab === key)));
+            own("[data-subtab-panel]").forEach(content => { content.hidden = content.dataset.subtabPanel !== key; });
+        };
         document.addEventListener("click", event => {
             // 点到别处（包括另一个小问号）时收起已展开的指标说明，同一时间只留一个；与页面上的做法相同
             document.querySelectorAll(".report-help[open]").forEach(help => { if (!help.contains(event.target)) help.open = false; });
             const tab = event.target.closest("[data-export-tab]");
+            const jump = event.target.closest("[data-report-jump]");
             const subtab = event.target.closest("[data-subtab]");
             const opener = event.target.closest("[data-open-dialog]");
             const closer = event.target.closest("[data-close-dialog]");
             if (tab) {
                 event.preventDefault();
-                document.querySelectorAll("[data-export-tab]").forEach(item => item.setAttribute("aria-selected", String(item === tab)));
-                document.querySelectorAll("[data-export-panel]").forEach(panel => { panel.hidden = panel.dataset.exportPanel !== tab.dataset.exportTab; });
+                showTab(tab.dataset.exportTab);
+            } else if (jump) {
+                event.preventDefault();
+                // 「看明细」：切到目标页签，选好那一段要看的子页签，再把那一段滚到页签栏下面；没指定哪一段时滚到这个页签的开头
+                const target = jump.dataset;
+                showTab(target.reportJump);
+                const panel = document.querySelector('[data-export-panel="' + target.reportJump + '"]');
+                const group = target.reportSubtab && panel.querySelector('[data-subtab-group="' + target.reportSubtabGroup + '"]');
+                if (group) selectSubtab(group, target.reportSubtab);
+                const section = (target.reportSection && panel.querySelector('[data-section="' + target.reportSection + '"]')) || panel;
+                // 页签栏固定在顶部会盖住内容，留出它的高度；窄屏时页签栏会折成几行，所以现量
+                section.style.scrollMarginTop = document.querySelector(".report-tabs").offsetHeight + 12 + "px";
+                section.scrollIntoView({block:"start"});
             } else if (subtab) {
                 event.preventDefault();
-                const group = subtab.closest("[data-subtab-group]");
-                // 只处理直接属于这一组的子页签和内容，里层那组保持原样
-                const own = selector => [...group.querySelectorAll(selector)].filter(node => node.closest("[data-subtab-group]") === group);
-                own("[data-subtab]").forEach(item => item.setAttribute("aria-selected", String(item === subtab)));
-                own("[data-subtab-panel]").forEach(content => { content.hidden = content.dataset.subtabPanel !== subtab.dataset.subtab; });
+                selectSubtab(subtab.closest("[data-subtab-group]"), subtab.dataset.subtab);
             } else if (opener) {
                 event.preventDefault();
                 document.getElementById(opener.dataset.openDialog).showModal();

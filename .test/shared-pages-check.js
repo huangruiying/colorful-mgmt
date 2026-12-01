@@ -35,6 +35,10 @@ async page => {
         else if (path === "/admin/browser-login/platforms/login-statuses") body = [{platformType:"ZHIHU", platformName:"知乎", supported:true, status:"NOT_LOGGED_IN", loginMethods:["qr"], scanMethods:["PLATFORM_APP"]}];
         else if (path === "/admin/browser-login/platforms/ZHIHU/login/cancel") return route.fulfill({status:204});
         else if (path === "/admin/browser-login/platforms/ZHIHU/login") body = {status:"LOGIN_PENDING"};
+        // 发布页的文章筛选选项；删除后这篇文章没有发布记录了，不再出现在选项里
+        else if (path === "/content-publish/titles") body = deleted ? [] : [{contentOptimizationRecordId:9, title:record.title, pinyin:"youhuaceshi", pinyinInitials:"yhcs"}];
+        // 全局人工接管每 3 秒查询一次待接管列表（shared/browser-takeover.js），没有待接管时为空
+        else if (path === "/browser-takeovers") body = [];
         else throw new Error("未定义的测试接口：" + path);
         return route.fulfill({json:body});
     });

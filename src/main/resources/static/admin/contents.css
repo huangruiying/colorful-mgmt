@@ -1,23 +1,24 @@
-.record-checkbox { width: 16px; height: 16px; accent-color: #3679dc; cursor: pointer; }
+/* 内容优化记录页：列表里的标题与勾选、详情里的原文与优化稿、引用和各平台发布情况、预发布时选平台。颜色、字号、圆角引用 styles.css 的设计变量。 */
+.record-checkbox { width: 16px; height: 16px; accent-color: var(--navy-800); cursor: pointer; }
 .record-checkbox:disabled { cursor: not-allowed; }
-.record-title { max-width: 260px; color: #263c59; font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.record-id { display: block; margin-top: 5px; color: #9baabd; font-size: 10px; }
+.record-title { max-width: 260px; color: var(--text); font-size: var(--text-md); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.record-id { display: block; margin-top: 4px; color: var(--text-mute); font-size: var(--text-xs); }
 .detail-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-.detail-columns h3 { margin: 0 0 8px; color: #49617c; font-size: 12px; }
-.detail-note { padding: 11px 13px; border-radius: 7px; background: #fff7e8; color: #835d19; font-size: 11px; line-height: 1.6; white-space: pre-wrap; }
-.citation-list { display: flex; flex-direction: column; gap: 5px; color: #52749c; font-size: 11px; }
-.citation-list a { color: #286bbd; overflow-wrap: anywhere; }
+.detail-columns h3 { margin: 0 0 8px; color: var(--text-soft); font-size: var(--text-sm); }
+.detail-note { padding: 11px 13px; border-radius: var(--radius-sm); background: var(--warning-bg); color: var(--warning); font-size: var(--text-sm); line-height: 1.6; white-space: pre-wrap; }
+.citation-list { display: flex; flex-direction: column; gap: 5px; color: var(--text-soft); font-size: var(--text-sm); }
+.citation-list a { color: var(--navy-600); overflow-wrap: anywhere; }
 .publish-record-list { display: flex; flex-direction: column; gap: 7px; }
-.publish-record-item { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 9px 11px; border: 1px solid #e6edf5; border-radius: 7px; color: #49617c; font-size: 11px; }
-.publish-record-item strong { min-width: 80px; color: #263c59; }
-.publish-record-item a { color: #286bbd; overflow-wrap: anywhere; }
+.publish-record-item { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 9px 11px; border: 1px solid var(--line); border-radius: var(--radius-sm); color: var(--text-soft); font-size: var(--text-sm); }
+.publish-record-item strong { min-width: 80px; color: var(--text); }
+.publish-record-item a { color: var(--navy-600); overflow-wrap: anywhere; }
 .platform-toolbar { display: flex; gap: 7px; }
 .platform-options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-height: 340px; overflow-y: auto; }
-.platform-option { display: flex !important; flex-direction: row !important; align-items: center; gap: 9px !important; padding: 10px; border: 1px solid #e4ebf4; border-radius: 7px; font-weight: 500 !important; cursor: pointer; }
+.platform-option { display: flex !important; flex-direction: row !important; align-items: center; gap: 9px !important; padding: 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); font-weight: 500 !important; cursor: pointer; }
 .platform-option:has(input:disabled) { cursor: not-allowed; }
 .platform-option-success { opacity: .5; }
-.platform-option input { accent-color: #3679dc; }
-.platform-hint { margin: 0; color: #8d9eb1; font-size: 11px; line-height: 1.5; }
+.platform-option input { accent-color: var(--navy-800); }
+.platform-hint { margin: 0; color: var(--text-mute); font-size: var(--text-xs); line-height: 1.5; }
 @media (max-width: 600px) {
     .detail-columns { grid-template-columns: 1fr; }
     .platform-options { grid-template-columns: 1fr; }

@@ -1,21 +1,22 @@
+/* 发布记录页：记录表格、详情里的元信息，以及按文章标题筛选的下拉框。颜色、字号、圆角引用 styles.css 的设计变量。 */
 .publication-table { min-width: 1040px; }
 .publication-table td { vertical-align: top; line-height: 1.6; }
-.publication-table a, .detail-meta a { color: #286bbd; overflow-wrap: anywhere; }
-.publication-table small { display: block; color: #8b9bb0; }
+.publication-table a, .detail-meta a { color: var(--navy-600); overflow-wrap: anywhere; }
+.publication-table small { display: block; color: var(--text-mute); }
 .publication-title { max-width: 220px; overflow-wrap: anywhere; }
 .publication-result { max-width: 250px; overflow-wrap: anywhere; }
-.publication-failure { color: #a63d39; }
-.delete-button { border-color: #e7c2c0; color: #a63d39; }
-.delete-button:hover:not(:disabled) { background: #fff0ef; }
-.detail-meta { display: grid; gap: 7px; color: #49617c; font-size: 12px; overflow-wrap: anywhere; }
-.modal h3 { margin: 0 0 8px; color: #49617c; font-size: 12px; }
+.publication-failure { color: var(--danger); }
+/* 删除是危险操作，用红色文字区分；选择器带上 .text-button，才能盖过公共样式里表格行内操作的颜色 */
+.text-button.delete-button, .text-button.delete-button:hover:not(:disabled) { color: var(--danger); }
+.detail-meta { display: grid; gap: 7px; color: var(--text-soft); font-size: var(--text-sm); overflow-wrap: anywhere; }
+.modal h3 { margin: 0 0 8px; color: var(--text-soft); font-size: var(--text-sm); }
 .panel-tools { display: flex; gap: 12px; align-items: center; }
 .article-filter { position: relative; }
-.article-filter input { width: 280px; padding: 9px 12px; border: 1px solid #d7e1ed; border-radius: 7px; color: #263d5a; background: white; font: inherit; font-size: 13px; }
-.article-filter input:focus { outline: 2px solid #bad4fb; border-color: #669ded; }
-.article-filter-options { position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; width: 360px; max-height: 320px; margin: 0; padding: 4px; overflow-y: auto; list-style: none; border: 1px solid #d7e1ed; border-radius: 7px; background: white; box-shadow: 0 8px 24px rgba(16, 35, 63, .12); }
-.article-filter-options li { padding: 8px 10px; border-radius: 5px; color: #263d5a; font-size: 13px; line-height: 1.5; cursor: pointer; overflow-wrap: anywhere; }
-.article-filter-options li small { margin-left: 6px; color: #8b9bb0; }
-.article-filter-options li[aria-selected="true"], .article-filter-options li:hover { background: #eef4fd; }
-.article-filter-options .article-filter-empty { color: #8b9bb0; cursor: default; }
+.article-filter input { width: 280px; min-height: 38px; padding: 8px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); color: var(--text); background: var(--surface); font: inherit; }
+.article-filter input:focus { outline: var(--focus-outline); border-color: var(--navy-600); }
+.article-filter-options { position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; width: 360px; max-height: 320px; margin: 0; padding: 4px; overflow-y: auto; list-style: none; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); box-shadow: var(--shadow-popover); }
+.article-filter-options li { padding: 8px 10px; border-radius: var(--radius-sm); color: var(--text); font-size: var(--text-sm); line-height: 1.5; cursor: pointer; overflow-wrap: anywhere; }
+.article-filter-options li small { margin-left: 6px; color: var(--text-mute); }
+.article-filter-options li[aria-selected="true"], .article-filter-options li:hover { background: var(--info-bg); }
+.article-filter-options .article-filter-empty { color: var(--text-mute); cursor: default; }
 @media (max-width: 800px) { .panel-tools { flex-wrap: wrap; } .article-filter input, .article-filter-options { width: min(100%, 360px); } }

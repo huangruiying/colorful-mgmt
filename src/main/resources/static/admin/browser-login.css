@@ -1,49 +1,56 @@
+/* 浏览器登录管理页：平台列表、状态筛选和登录弹窗（扫码、密码、短信等方式）。颜色、字号、圆角引用 styles.css 的设计变量。 */
 .browser-list-panel { margin-bottom: 22px; }
-.browser-filter-bar { display: flex; align-items: center; gap: 10px; margin: 0 0 16px; color: #60748f; font-size: 13px; }
-.browser-filter-bar select { min-width: 176px; padding: 9px 12px; border: 1px solid #cbd8eb; border-radius: 8px; color: #285488; background: #fff; font: inherit; }
+.browser-filter-bar { display: flex; align-items: center; gap: 10px; margin: 0 0 16px; color: var(--text-soft); font-size: var(--text-sm); }
+.browser-filter-bar select { min-width: 176px; min-height: 38px; padding: 8px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); color: var(--text); background: var(--surface); font: inherit; }
 .task-actions { display: flex; gap: 10px; }
-.browser-list-panel button { padding: 9px 14px; border: 1px solid #a9c3e7; border-radius: 7px; color: #285488; background: #f5f9ff; cursor: pointer; }
-.browser-list-panel button:hover:not(:disabled) { background: #e6f0ff; }
+/* 列表和登录弹窗里的按钮：白底描边，和全站的次要按钮一个样子 */
+.browser-list-panel button, .login-dialog button { min-height: 34px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); color: var(--navy-800); background: var(--surface); font-size: var(--text-sm); cursor: pointer; }
+.browser-list-panel button:hover:not(:disabled), .login-dialog button:hover:not(:disabled) { border-color: var(--navy-600); background: var(--surface-soft); }
 .browser-list-panel button:disabled { cursor: not-allowed; opacity: .5; }
 .browser-list-panel table { width: 100%; border-collapse: collapse; }
-.browser-list-panel th, .browser-list-panel td { padding: 12px 10px; border-bottom: 1px solid #e8edf4; text-align: left; font-size: 13px; }
+/* 首尾两列的边距和上方标题对齐 */
+.browser-list-panel th, .browser-list-panel td { padding: 12px 16px; border-bottom: 1px solid var(--line); text-align: left; }
+.browser-list-panel th:first-child, .browser-list-panel td:first-child { padding-left: 24px; }
+.browser-list-panel th:last-child, .browser-list-panel td:last-child { padding-right: 24px; }
 .browser-list-panel td button + button { margin-left: 8px; }
-.integration-pending { background: #eaf2ff; color: #3569aa; }
-.browser-notice { margin: 0 0 12px; color: #345b8a; }
+.integration-pending { background: var(--info-bg); color: var(--info); }
+.browser-notice { margin: 0 0 12px; color: var(--text-soft); }
 .scan-preview { margin: 16px 0; }
-.scan-placeholder { box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; width: min(260px, 100%); min-height: 260px; border: 1px dashed #bfd2ec; border-radius: 12px; color: #57749a; background: #f5f9ff; text-align: center; }
-.scan-spinner { width: 30px; height: 30px; border: 3px solid #dce9fa; border-top-color: #5f9cec; border-radius: 50%; animation: scan-spin .9s linear infinite; }
+.scan-placeholder { box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; width: min(260px, 100%); min-height: 260px; border: 1px dashed var(--line-strong); border-radius: var(--radius-md); color: var(--text-soft); background: var(--surface-soft); text-align: center; }
+.scan-spinner { width: 30px; height: 30px; border: 3px solid var(--line); border-top-color: var(--navy-600); border-radius: 50%; animation: scan-spin .9s linear infinite; }
 @keyframes scan-spin { to { transform: rotate(360deg); } }
 #scan-preview[hidden], #scan-placeholder[hidden], #login-screenshot[hidden] { display: none; }
-#login-screenshot { display: block; max-width: 100%; max-height: 650px; border: 1px solid #e8edf4; }
-.login-dialog { width: min(900px, calc(100vw - 32px)); max-height: 90vh; padding: 24px; border: 1px solid #d3e0f1; border-radius: 14px; color: #183454; background: #fff; overflow: auto; }
-.login-dialog::backdrop { background: rgba(13, 32, 57, .6); }
+#login-screenshot { display: block; max-width: 100%; max-height: 650px; border: 1px solid var(--line); }
+.login-dialog { width: min(900px, calc(100vw - 32px)); max-height: 90vh; padding: 24px; border: 0; border-radius: var(--radius-md); color: var(--text); background: var(--surface); box-shadow: var(--shadow-dialog); overflow: auto; }
+.login-dialog::backdrop { background: var(--backdrop); }
 .login-dialog-heading, .login-methods { display: flex; align-items: center; gap: 10px; }
 .login-dialog-heading { justify-content: space-between; }
-.login-dialog-heading h2 { margin: 0; }
-.login-dialog button { padding: 9px 14px; border: 1px solid #a9c3e7; border-radius: 7px; color: #285488; background: #f5f9ff; cursor: pointer; }
-.login-dialog button.selected { background: #dcecff; border-color: #5f9cec; }
-.login-dialog p { color: #677f9d; line-height: 1.5; }
+.login-dialog-heading h2 { margin: 0; font-size: 18px; font-weight: 600; }
+/* 当前选中的登录方式：藏青实底。悬停规则的优先级更高，所以选中态的悬停要单独写，否则会变成白底白字 */
+.login-dialog button.selected, .login-dialog button.selected:hover:not(:disabled) { border-color: var(--navy-800); background: var(--navy-800); color: white; }
+.login-dialog p { color: var(--text-soft); line-height: 1.6; }
 .login-methods { margin: 16px 0; }
 #login-modes[hidden], #scan-methods[hidden] { display: none; }
-.login-dialog #login-feedback.login-feedback-error { padding: 10px 12px; border: 1px solid #f3c4bd; border-radius: 8px; color: #aa3a2d; background: #fff3f1; }
+.login-dialog #login-feedback.login-feedback-error { padding: 10px 12px; border: 0; border-radius: var(--radius-sm); color: var(--danger); background: var(--danger-bg); }
 .login-methods button[hidden] { display: none; }
 #platform-agreement[hidden] { display: none; }
 .login-method-panel { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin-bottom: 12px; }
 .login-method-panel[hidden] { display: none; }
 .login-method-panel[data-login-panel="qr"]:not([hidden]) { display: block; }
-.login-method-panel label { display: flex; flex-direction: column; gap: 5px; min-width: 180px; flex: 1; }
-.login-method-panel input { box-sizing: border-box; width: 100%; padding: 9px; border: 1px solid #cbd8eb; border-radius: 7px; }
+.login-method-panel label { display: flex; flex-direction: column; gap: 6px; min-width: 180px; flex: 1; color: var(--text-soft); font-size: var(--text-sm); }
+.login-method-panel input, .douyin-verification input { box-sizing: border-box; padding: 8px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); color: var(--text); background: var(--surface); }
+.login-method-panel input:focus, .douyin-verification input:focus { outline: var(--focus-outline); border-color: var(--navy-600); }
+.login-method-panel input { width: 100%; }
 .login-dialog #login-screenshot { width: min(260px, 100%); max-height: 300px; object-fit: contain; image-rendering: pixelated; }
 .login-dialog #login-screenshot.full-page { width: auto; max-width: 100%; max-height: 440px; image-rendering: auto; }
 .scan-methods { display: flex; gap: 10px; margin: 8px 0; }
 .douyin-verification { margin: 12px 0; }
 .douyin-verification button { margin-right: 8px; }
-.douyin-verification input { box-sizing: border-box; max-width: 180px; padding: 9px; border: 1px solid #cbd8eb; border-radius: 7px; }
+.douyin-verification input { max-width: 180px; }
 .douyin-verification[hidden], #douyin-verification-code-form[hidden] { display: none; }
 @media (prefers-reduced-motion: reduce) { .scan-spinner { animation: none; } }
 @media (max-width: 700px) { .browser-list-panel table { min-width: 680px; } }
 
 /* 登录页打开失败时展示的页面截图，用于查看是否被滑块等验证挡住 */
-#login-failure-screenshot { display: block; max-width: 100%; max-height: 440px; margin-top: 12px; border: 1px solid #e8edf4; }
+#login-failure-screenshot { display: block; max-width: 100%; max-height: 440px; margin-top: 12px; border: 1px solid var(--line); }
 #login-failure-screenshot[hidden] { display: none; }

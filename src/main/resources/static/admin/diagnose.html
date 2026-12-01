@@ -4,20 +4,23 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#10233f">
-    <title>诊断方案 · GEO 管理平台</title>
-    <link rel="stylesheet" href="./styles.css?v=20261021-login1">
-    <link rel="stylesheet" href="./styles/components.css?v=20261031-takeover1">
-    <link rel="stylesheet" href="./diagnosis-plans.css?v=20261115-region1">
-    <script src="./shared/navigation.js?v=20261119-prompt1" defer></script>
-    <script src="./shared/browser-takeover.js?v=20261101-replay1" defer></script>
+    <title>诊断方案 · 内容运营工作台</title>
+    <link rel="stylesheet" href="./styles.css?v=20261130-font1">
+    <link rel="stylesheet" href="./styles/theme-preview.css?v=20261130-theme2">
+    <script src="./shared/theme-preview.js?v=20261201-theme3"></script>
+    <script src="./shared/dom.js?v=20261201-dom1"></script>
+    <link rel="stylesheet" href="./styles/components.css?v=20261130-font1">
+    <link rel="stylesheet" href="./diagnosis-plans.css?v=20261126-navy5">
+    <script src="./shared/navigation.js?v=20261201-dom1" defer></script>
+    <script src="./shared/browser-takeover.js?v=20261201-dom1" defer></script>
 </head>
 <body class="diagnosis-page">
 <div class="app-shell">
     <aside class="sidebar" aria-label="主导航" data-admin-navigation></aside>
     <div class="main-area">
-        <header class="topbar"><div class="breadcrumb" aria-label="当前位置"></div><div class="topbar-label">管理平台</div></header>
+        <header class="topbar"><div class="breadcrumb" aria-label="当前位置"></div><div class="topbar-label"></div></header>
         <main class="content">
-            <div class="page-heading"><div><p class="eyebrow">DIAGNOSIS PLANS</p><h1>诊断方案</h1><p class="page-description">为项目建立问题集合，选择被测模型，保存可重复使用的诊断配置。</p></div><button type="button" class="primary-button" id="new-plan">创建方案</button></div>
+            <div class="page-heading"><div><h1>诊断方案</h1><p class="page-description">为项目建立问题集合，选择被测模型，保存可重复使用的诊断配置。</p></div><button type="button" class="primary-button" id="new-plan">创建方案</button></div>
             <div id="plan-error" class="notice error" role="alert" hidden></div>
             <div id="plan-success" class="notice success" role="status" hidden></div>
             <section class="list-panel" aria-label="方案列表">
@@ -78,5 +81,6 @@
 </body>
 <script src="./shared/http.js?v=20261029-failure1" defer></script>
 <script src="./shared/pagination.js?v=20261017-lifecycle1" defer></script>
-<script src="./diagnosis-plans.js?v=20261116-locale2" defer></script>
+<script src="./shared/format.js?v=20261201-time1" defer></script>
+<script src="./diagnosis-plans.js?v=20261201-refactor1" defer></script>
 </html>

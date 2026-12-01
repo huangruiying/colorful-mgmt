@@ -22,7 +22,7 @@ import static org.huangry.colorful.geo.domain.service.diagnosis.report.content.s
  * 诊断报告 ⓪ 诊断大盘的数字：一次诊断任务里目标与预设竞品被看见的程度，以及目标被信任、被喜欢的程度
  *
  * 负责：
- * - 被看见：目标与每个预设竞品的提及率、首推率、前三率、平均排名、提及份额
+ * - 被看见：目标与每个预设竞品的提及率、推荐率、首推率、前三率、平均排名、提及份额
  * - 被信任：我方内容被引用的次数与比率、官网引用率、描述准确率
  * - 被喜欢：点名问题里评价的正面、中性、负面分布与卖点提及率
  * - 同一套数字出两份：所有模型合在一起算的合计，和每个模型各算一份（页面按模型筛选时用）
@@ -43,9 +43,6 @@ import static org.huangry.colorful.geo.domain.service.diagnosis.report.content.s
  */
 @Component
 public class ReportDashboardSummarizer {
-    /** 前三率的排名上限：被推荐且排名不超过它算进前三。 */
-    private static final int TOP_RANK_LIMIT = 3;
-
     @Resource
     private ResultRuleAnalyzer resultRuleAnalyzer;
 
@@ -132,35 +129,29 @@ public class ReportDashboardSummarizer {
      * @param target 是否目标
      * @param mentioned 判断一条回答是否提到该品牌
      * @param brandItem 取一条回答的判定里该品牌的条目，回答没列出时返回 null
-     * @return brandName、target、mentions（提及次数）、mentionRate、firstChoiceRate、top3Rate、
+     * @return brandName、target、mentions（提及次数）、mentionRate、recommendRate（被推荐的回答占比，目标的算法与 ① 概览相同）、firstChoiceRate、top3Rate、
      *         averageRank（被推荐且有明确排名的回答的平均排名，没有这类回答时为 null）、rankedAnswers（这类回答的条数）
      */
     private JSONObject buildBrandRow(List<ReportAnswerFacts> nonBrand, String brandName, boolean target,
                                      Predicate<ReportAnswerFacts> mentioned, Function<ReportAnswerFacts, JSONObject> brandItem) {
+        // 先数出这个品牌被提到、被推荐、被首推、进前三各有几条回答，并取出被推荐且写明了名次的那些名次
         long mentions = countMatching(nonBrand, mentioned);
+        long recommended = countMatching(nonBrand, fact -> ReportAnswerFacts.isRecommended(brandItem.apply(fact)));
         long firstChoice = countMatching(nonBrand, fact -> ReportAnswerFacts.isFirstChoice(brandItem.apply(fact)));
-        long top3 = countMatching(nonBrand, fact -> isTop3(brandItem.apply(fact)));
+        long top3 = countMatching(nonBrand, fact -> ReportAnswerFacts.isTop3(brandItem.apply(fact)));
         List<Integer> ranks = nonBrand.stream().map(fact -> ReportAnswerFacts.rankWhenRecommended(brandItem.apply(fact)))
                 .filter(Objects::nonNull).toList();
+        // 再各自除以非品牌回答数得到比率；一条带名次的回答都没有时平均排名留空，不写成 0，页面显示为 —
         return new JSONObject(true)
                 .fluentPut("brandName", brandName)
                 .fluentPut("target", target)
                 .fluentPut("mentions", mentions)
                 .fluentPut("mentionRate", calculateRate(mentions, nonBrand.size()))
+                .fluentPut("recommendRate", calculateRate(recommended, nonBrand.size()))
                 .fluentPut("firstChoiceRate", calculateRate(firstChoice, nonBrand.size()))
                 .fluentPut("top3Rate", calculateRate(top3, nonBrand.size()))
                 .fluentPut("averageRank", ranks.isEmpty() ? null : round(ranks.stream().mapToInt(Integer::intValue).average().orElse(0)))
                 .fluentPut("rankedAnswers", ranks.size());
-    }
-
-    /**
-     * 判断品牌是否进了前三：被推荐且排名不超过 3；判定为首推但没写排名的也算，避免首推率高于前三率。
-     * @param brand 判定中的品牌条目，可为 null
-     * @return 进了前三时为 true
-     */
-    private boolean isTop3(JSONObject brand) {
-        Integer rank = ReportAnswerFacts.rankWhenRecommended(brand);
-        return ReportAnswerFacts.isFirstChoice(brand) || (rank != null && rank <= TOP_RANK_LIMIT);
     }
 
     /**

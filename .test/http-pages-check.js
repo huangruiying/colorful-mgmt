@@ -34,6 +34,8 @@ async page => {
         else if (path === "/llm-channels/strategies") body = [{beanName:model.strategyBeanName, protocolType:model.protocolType}];
         else if (path === "/llm-channels/18") body = model;
         else if (path === "/llm-channels") body = {items:[{...model, enabled}], total:1};
+        // 全局人工接管每 3 秒查询一次待接管列表（shared/browser-takeover.js），没有待接管时为空
+        else if (path === "/browser-takeovers") body = [];
         else throw new Error("未定义的测试接口：" + path);
         return route.fulfill({json:body});
     });

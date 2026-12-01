@@ -5,22 +5,15 @@
  * 切换提示词、载入旧版本或离开页面前，有未保存的修改会先确认。</p>
  */
 (() => {
-    const byId = id => document.getElementById(id);
+    const {byId, element, button, showMessage} = window.AdminDom;
     const request = window.AdminHttp.requestJson;
+    const time = window.AdminFormat.dateTime;
     const editor = byId("prompt-content"), select = byId("prompt-key");
     // 当前打开的提示词（含当前版本号）与编辑框载入时的内容；编辑框与载入内容不同即有未保存的修改
     let selected = null, loadedContent = "", saving = false;
     // 每次打开提示词递增，较早发出的读取晚到时不再覆盖页面
     let openTicket = 0;
-    const time = value => value ? value.replace("T", " ").slice(0, 19) : "—";
-    const show = (id, text) => { byId(id).textContent = text; byId(id).hidden = !text; };
     const dirty = () => selected != null && editor.value !== loadedContent;
-    const element = (tag, className, text) => {
-        const node = document.createElement(tag);
-        if (className) node.className = className;
-        if (text != null) node.textContent = text;
-        return node;
-    };
 
     /** 读取可维护的提示词并填进下拉框，打开地址里 ?key= 指定的提示词，没有指定时打开第一个。 */
     async function loadPromptList() {
@@ -37,7 +30,7 @@
      */
     async function openPrompt(key) {
         const ticket = ++openTicket;
-        show("prompt-error", ""); show("prompt-success", "");
+        showMessage("prompt-error", ""); showMessage("prompt-success", "");
         const [prompt, versions] = await Promise.all([
             request("/prompt-templates/" + encodeURIComponent(key)),
             request("/prompt-templates/" + encodeURIComponent(key) + "/versions")]);
@@ -84,9 +77,7 @@
             if (item.version === selected.version) {
                 row.append(element("span", "prompt-current", "当前"));
             } else {
-                const load = element("button", "text-button", "载入"); load.type = "button";
-                load.addEventListener("click", () => loadVersion(item.version).catch(error => show("prompt-error", error.message)));
-                row.append(load);
+                row.append(button("载入", () => loadVersion(item.version).catch(error => showMessage("prompt-error", error.message))));
             }
             list.append(row);
         }
@@ -102,15 +93,15 @@
         const prompt = await request("/prompt-templates/" + encodeURIComponent(owner) + "/versions/" + version);
         if (selected?.key !== owner) return;
         editor.value = prompt.content;
-        show("prompt-error", "");
-        show("prompt-success", "已载入第 " + version + " 版的内容，点「保存为新版本」后生效");
+        showMessage("prompt-error", "");
+        showMessage("prompt-success", "已载入第 " + version + " 版的内容，点「保存为新版本」后生效");
         renderButtons();
     }
 
     /** 保存为新版本：成功后编辑框内容即为当前版本，刷新版本号与历史；校验不通过时显示原因，编辑内容保留。 */
     async function savePrompt() {
         if (saving || !dirty()) return;
-        saving = true; renderButtons(); show("prompt-error", ""); show("prompt-success", "");
+        saving = true; renderButtons(); showMessage("prompt-error", ""); showMessage("prompt-success", "");
         const owner = selected.key;
         try {
             const saved = await request("/prompt-templates/" + encodeURIComponent(owner) + "/versions",
@@ -118,9 +109,9 @@
             if (selected?.key !== owner) return;
             await openPrompt(owner);
             await refreshOptionTitles();
-            show("prompt-success", "已保存为第 " + saved.version + " 版");
+            showMessage("prompt-success", "已保存为第 " + saved.version + " 版");
         } catch (error) {
-            show("prompt-error", error.message);
+            showMessage("prompt-error", error.message);
         } finally {
             saving = false; renderButtons();
         }
@@ -148,17 +139,17 @@
             select.value = selected.key;
             return;
         }
-        openPrompt(select.value).catch(error => show("prompt-error", error.message));
+        openPrompt(select.value).catch(error => showMessage("prompt-error", error.message));
     });
     editor.addEventListener("input", renderButtons);
     byId("save-prompt").addEventListener("click", savePrompt);
     byId("reset-prompt").addEventListener("click", () => {
         editor.value = loadedContent;
-        show("prompt-success", "");
+        showMessage("prompt-success", "");
         renderButtons();
     });
     window.addEventListener("beforeunload", event => {
         if (dirty()) { event.preventDefault(); event.returnValue = ""; }
     });
-    loadPromptList().catch(error => show("prompt-error", error.message));
+    loadPromptList().catch(error => showMessage("prompt-error", error.message));
 })();

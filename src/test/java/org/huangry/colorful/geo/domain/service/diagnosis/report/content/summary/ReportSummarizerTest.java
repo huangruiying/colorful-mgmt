@@ -230,10 +230,71 @@ class ReportSummarizerTest {
                 rival.getDouble("mentionRate"), rival.getDouble("firstChoiceRate"), rival.getDouble("top3Rate"), rival.getDouble("averageRank")));
         assertEquals(0.6, target.getDouble("mentionShare"));
         assertEquals(0.4, rival.getDouble("mentionShare"));
+        // 推荐率：目标被推荐 2 条（Q1 首推、Q2 排第 3），与 ① 概览的推荐率同一个数；易加油在 Q1 的两次回答里都被推荐
+        assertEquals(0.5, target.getDouble("recommendRate"));
+        assertEquals(0.5, rival.getDouble("recommendRate"));
         // 只有一个模型时，该模型的数字与合计相同
         JSONObject model = dashboard.getJSONArray("models").getJSONObject(0);
         assertEquals(List.of(6L, "能链 claude"), List.of(model.getLongValue("channelId"), model.getString("channelName")));
         assertEquals(total.getJSONArray("brands"), model.getJSONArray("brands"));
+    }
+
+    /** ② 逐题可见度：每道非品牌题在每个模型上问了几次、提到推荐首推各几次，并各留一条可查看的回答；点名题和判定失败的题不列。 */
+    @Test
+    void shouldListQuestionVisibilityPerQuestionAndModel() {
+        JSONArray questions = summarizer.buildSummary(answers(), project, Map.of(), new JSONObject(), "v1").getJSONArray("questionVisibility");
+
+        // 非品牌题 Q1、Q2 各有判定成功的回答；Q5 唯一的回答判定失败，说不出提没提到，不列；Q3、Q4 是点名题
+        assertEquals(List.of(1, 2), questions.stream().map(row -> ((JSONObject) row).getInteger("sortOrder")).toList());
+        JSONObject first = questions.getJSONObject(0);
+        assertEquals("问题1", first.getString("text"));
+        assertNull(first.getString("region"));
+        // Q1：两次回答，一次首推目标（结果 11）、一次没提到（结果 12）
+        JSONObject firstChannel = first.getJSONArray("channels").getJSONObject(0);
+        assertEquals(List.of(6L, "能链 claude", 2, 1L, 1L, 1L, 1L, 1, 1), List.of(firstChannel.getLongValue("channelId"), firstChannel.getString("channelName"),
+                firstChannel.getIntValue("answers"), firstChannel.getLongValue("mentioned"), firstChannel.getLongValue("recommended"),
+                firstChannel.getLongValue("top3"), firstChannel.getLongValue("firstChoice"), firstChannel.getIntValue("rankSum"), firstChannel.getIntValue("rankedAnswers")));
+        assertEquals(List.of(12L, 11L), List.of(firstChannel.getLongValue("missedResultId"), firstChannel.getLongValue("mentionedResultId")));
+        // Q2：两次都提到；一次被推荐排第 3（算进前三、不算首推），一次只是提到；没有“没提到”的回答可看
+        JSONObject secondChannel = questions.getJSONObject(1).getJSONArray("channels").getJSONObject(0);
+        assertEquals(List.of(2, 2L, 1L, 1L, 0L, 3, 1), List.of(secondChannel.getIntValue("answers"), secondChannel.getLongValue("mentioned"),
+                secondChannel.getLongValue("recommended"), secondChannel.getLongValue("top3"), secondChannel.getLongValue("firstChoice"),
+                secondChannel.getIntValue("rankSum"), secondChannel.getIntValue("rankedAnswers")));
+        assertNull(secondChannel.get("missedResultId"));
+        assertEquals(21L, secondChannel.getLongValue("mentionedResultId"));
+    }
+
+    /** ② 逐题可见度·多模型：同一道题每个模型各一行；逐题加起来与 ⓪ 诊断大盘的合计对得上。 */
+    @Test
+    void shouldKeepQuestionVisibilityConsistentWithDashboardTotal() {
+        // 模型 6 的 4 条非品牌回答，加上模型 7 在 Q1 的一条首推
+        List<ReportAnswer> answers = new ArrayList<>(answers());
+        ReportAnswer other = answer(1, 3, "NON_BRAND", "首选团油", "[{\"name\":\"团油\",\"type\":\"TARGET\",\"recommended\":true,\"rank\":1}]", "[]", null, "SUCCEEDED");
+        other.result().setChannelSnapshot("{\"id\":7,\"channelName\":\"千问\",\"modelName\":\"qwen\"}");
+        answers.add(other);
+
+        JSONObject summary = summarizer.buildSummary(answers, project, Map.of(), new JSONObject(), "v1");
+
+        JSONArray questions = summary.getJSONArray("questionVisibility");
+        assertEquals(List.of(6L, 7L), questions.getJSONObject(0).getJSONArray("channels").stream()
+                .map(row -> ((JSONObject) row).getLongValue("channelId")).toList());
+        // 逐题、逐模型把回答数和各项次数加起来
+        long answerCount = 0, mentioned = 0, recommended = 0, top3 = 0, firstChoice = 0;
+        for (Object question : questions) {
+            for (Object row : ((JSONObject) question).getJSONArray("channels")) {
+                JSONObject channel = (JSONObject) row;
+                answerCount += channel.getLongValue("answers");
+                mentioned += channel.getLongValue("mentioned");
+                recommended += channel.getLongValue("recommended");
+                top3 += channel.getLongValue("top3");
+                firstChoice += channel.getLongValue("firstChoice");
+            }
+        }
+        JSONObject total = summary.getJSONObject("dashboard").getJSONObject("total");
+        JSONObject target = total.getJSONArray("brands").getJSONObject(0);
+        assertEquals(total.getLongValue("nonBrandAnswers"), answerCount);
+        assertEquals(List.of(target.getDouble("mentionRate"), target.getDouble("recommendRate"), target.getDouble("top3Rate"), target.getDouble("firstChoiceRate")),
+                List.of((double) mentioned / answerCount, (double) recommended / answerCount, (double) top3 / answerCount, (double) firstChoice / answerCount));
     }
 
     /** ⓪ 诊断大盘·合计：把各模型的回答放在一起重新算，不是各模型比率的平均；各模型仍各有一行。 */

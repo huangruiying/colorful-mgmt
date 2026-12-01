@@ -1,39 +1,53 @@
-/* 共用按钮、分页、正文预览和弹窗；业务布局留在页面样式。 */
-:where(.standard-page) .primary-button { min-height: 39px; padding: 0 17px; border: 1px solid #3679dc; border-radius: 8px; background: #3679dc; color: white; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
-:where(.standard-page) .primary-button:hover:not(:disabled) { background: #2366c5; }
-:where(.standard-page) .primary-button:disabled, :where(.standard-page) .text-button:disabled { opacity: .55; cursor: wait; }
-:where(.standard-page) .text-button { padding: 7px 10px; border: 1px solid #d4deeb; border-radius: 7px; background: white; color: #3b628e; font-size: 11px; cursor: pointer; }
-:where(.standard-page) .text-button:hover:not(:disabled) { background: #f2f7ff; }
-.row-actions { display: flex; gap: 7px; white-space: nowrap; }
+/* 共用按钮、分页、正文预览和弹窗；业务布局留在页面样式。颜色、字号、圆角引用 styles.css 的设计变量。 */
+/* 全站字体思源黑体：网站自带常规、半粗两个字重的字体文件，取自 @fontsource/noto-sans-sc 5.3.1（Noto Sans SC 是 Google 发行的同一套字形，
+   SIL 开源字体许可 1.1，许可全文见 vendor/noto-sans-sc-LICENSE.txt）。文件含约 7300 个汉字、标点、英文数字和日文假名；圈数字和箭头不在里面，由系统字体显示。
+   只带两个字重：样式里写的中等（500）按常规显示，650、700 按半粗显示。文件名带版本号，后端对这个目录开了长缓存，换字体文件时要改文件名。
+   声明写在本文件而不是 styles.css：登录页也加载 styles.css，放在这里登录页就不会下载字体，继续用系统字体。
+   导出报告时，这两条声明里的字体文件会被读出来写进导出的网页（见 shared/html-export.js）。 */
+@font-face { font-family: "Noto Sans SC"; font-style: normal; font-weight: 400; font-display: swap; src: url("../vendor/fonts/noto-sans-sc-5.3.1-400.woff2") format("woff2"); }
+@font-face { font-family: "Noto Sans SC"; font-style: normal; font-weight: 600; font-display: swap; src: url("../vendor/fonts/noto-sans-sc-5.3.1-600.woff2") format("woff2"); }
+/* 品牌字样「船亿汇」：行草字形取自开源字体“志莽行书”（Zhi Mang Xing，SIL 开源字体许可 1.1，2026-11-26 取自 google/fonts 仓库，
+   许可全文见 vendor/zhi-mang-xing-LICENSE.txt）。只取了这三个字的轮廓画成一个图形，网站不加载字体文件；大小和颜色由 styles.css 的 .brand-wordmark 定。
+   图形放在本文件而不是 styles.css：登录页也加载 styles.css，品牌内容不放进未登录就能访问的文件。正式 Logo 到位后替换这条规则。 */
+.brand-wordmark { --wordmark:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2452 860'%3E%3Cpath d='M300 211Q338 211 346 215Q361 226 363 290Q365 354 352 457Q344 525 344 553Q344 581 351 635Q352 641 353 652Q373 803 372 828Q370 854 342 854Q339 854 338 854Q325 854 317 848Q309 842 297 825Q276 796 271 786Q266 777 259 748Q253 720 236 694Q220 668 208 668Q199 668 179 649Q152 627 150 641Q150 658 130 716Q110 774 97 797Q79 827 58 844Q38 860 29 852Q23 848 16 836Q8 825 4 815Q0 805 3 805Q9 804 16 802Q23 801 34 800Q44 798 52 780Q90 694 98 657L102 635L72 635Q41 635 30 630Q20 626 20 610Q20 594 31 589Q44 586 81 567L117 549L127 502Q137 442 136 388Q135 335 122 315Q108 292 108 289Q109 287 116 288Q124 289 135 294Q146 300 152 305Q162 314 163 308Q163 305 162 292Q161 277 162 272Q164 267 174 266Q187 265 224 238Q248 221 262 216Q276 212 300 211ZM285 329L283 296L245 315Q207 334 192 331Q183 329 180 332Q178 334 182 343Q186 359 185 408Q184 457 178 480Q176 486 176 492Q175 498 175 502Q175 505 176 505Q184 505 195 488Q206 471 212 448Q217 426 216 416Q216 407 207 391Q199 376 198 370Q198 365 205 360Q216 353 226 355Q237 357 256 368Q270 377 276 378Q281 379 283 373Q286 363 285 329ZM279 509Q276 506 273 514Q261 540 265 558Q267 567 256 594Q240 633 262 666Q273 682 269 682Q265 682 273 693Q289 712 291 691Q293 673 290 609Q285 514 279 509ZM599 197Q628 197 642 211Q652 220 652 226Q652 233 642 259Q628 295 621 307Q607 334 642 334Q657 334 666 341Q676 348 676 359Q676 369 651 390Q626 412 595 445L511 534Q438 607 462 624Q468 627 512 588Q557 549 599 517Q628 495 640 490Q652 484 677 484Q714 484 723 492Q736 505 728 553Q720 601 705 601Q699 601 692 617Q687 627 689 630Q691 634 705 640Q725 647 725 665Q725 688 674 714Q624 739 559 748Q539 751 530 750Q522 748 514 740Q505 729 501 729Q497 729 483 740Q466 752 454 747Q442 742 424 713Q411 693 409 683Q407 673 411 653Q423 590 434 568Q446 547 500 486Q543 438 552 424Q560 409 553 391Q538 352 558 302Q569 272 563 268Q557 264 536 288Q518 308 505 340Q492 373 491 398Q491 419 482 431Q473 443 457 443Q440 443 421 410Q405 381 403 365Q401 349 413 337Q423 327 422 309Q422 291 412 280Q404 272 404 270Q404 268 412 266Q423 265 447 272Q467 279 482 270Q496 262 543 221Q559 206 570 202Q581 197 599 197ZM651 545Q645 545 599 594Q553 642 553 649Q553 662 580 649Q595 643 604 633Q616 617 632 592Q647 568 651 558Q652 555 652 552Q653 549 652 547Q652 545 651 545ZM200 6Q220 15 232 38Q245 61 245 88Q245 120 234 137Q223 154 193 168Q160 184 146 196Q138 203 138 201Q138 199 148 183Q205 96 187 21Q184 4 185 2Q186 0 200 6ZM1501 185Q1510 198 1502 220Q1495 241 1443 352Q1399 443 1390 460Q1380 477 1349 525Q1325 563 1316 596Q1308 630 1318 640Q1330 653 1387 660Q1444 668 1475 662Q1517 654 1536 642Q1555 630 1559 609Q1564 578 1572 554Q1581 530 1587 528Q1598 524 1607 572Q1609 582 1632 604Q1658 630 1672 654Q1685 678 1677 687Q1669 697 1606 729Q1559 752 1544 756Q1529 759 1489 755Q1436 751 1404 748Q1372 746 1346 732Q1320 719 1291 710Q1265 705 1253 692Q1241 678 1228 639L1213 599L1239 560Q1275 508 1316 414Q1357 319 1374 250Q1378 231 1369 232Q1356 234 1307 283Q1267 323 1248 331Q1229 339 1206 328Q1196 322 1184 304Q1172 285 1172 277Q1172 272 1188 277Q1200 279 1236 264Q1271 249 1278 239Q1282 233 1326 208Q1370 183 1388 166Q1407 149 1418 149Q1436 149 1464 162Q1493 175 1501 185ZM1156 106Q1161 118 1150 148Q1139 178 1121 206Q1096 240 1096 246Q1096 252 1079 287Q1050 348 1072 348Q1081 348 1110 370Q1138 391 1145 403Q1153 417 1139 463Q1127 501 1120 574Q1114 648 1115 720Q1116 779 1113 779Q1110 779 1082 758Q1055 737 1044 727Q1012 697 1019 559Q1023 477 1016 476Q1011 475 995 501Q993 505 991 509Q972 540 937 584Q902 629 895 628Q873 628 860 590Q848 558 852 541Q856 524 883 495Q920 455 975 369Q1018 300 1060 209Q1103 118 1103 94Q1103 83 1108 79Q1113 75 1133 86Q1153 96 1156 106ZM1955 444Q1984 463 1991 482Q1998 502 2004 502Q2010 502 2019 485Q2028 465 2047 438Q2066 412 2066 403Q2066 394 2072 394Q2077 394 2082 378Q2087 363 2090 371Q2097 388 2054 536Q2012 683 1989 722Q1981 734 1974 738Q1966 743 1953 743Q1941 743 1934 738Q1926 732 1916 716Q1900 688 1895 688Q1885 688 1884 674Q1883 661 1891 641Q1900 614 1904 540Q1909 465 1901 447Q1895 428 1900 397Q1904 366 1908 366Q1912 366 1920 396Q1924 413 1932 424Q1939 434 1955 444ZM2197 393L2231 425L2227 465Q2219 538 2225 540Q2226 540 2230 540Q2267 535 2327 516Q2352 508 2390 520Q2426 531 2439 544Q2452 558 2445 578Q2441 591 2433 594Q2425 596 2387 596Q2336 596 2291 612Q2246 627 2197 637Q2153 643 2141 636Q2129 630 2115 589L2105 555L2128 536L2151 517L2151 438Q2151 359 2156 359Q2162 359 2197 393ZM2357 205Q2360 218 2354 230Q2348 243 2338 243Q2333 243 2275 271Q2183 313 2161 288Q2153 278 2144 282Q2141 283 2139 282Q2137 282 2136 280Q2135 278 2135 272Q2135 267 2135 259Q2137 240 2141 236Q2145 233 2168 233Q2199 233 2233 216Q2267 200 2284 195Q2302 190 2327 189Q2344 189 2350 192Q2355 195 2357 205ZM1943 113Q1961 113 1994 132Q2026 151 2034 166Q2043 186 2040 208Q2036 229 2023 233Q2010 237 1976 265Q1942 293 1942 300Q1942 305 1937 314Q1932 323 1926 328Q1921 334 1919 332Q1915 328 1930 290Q1944 254 1947 205Q1950 156 1939 134Q1931 119 1931 116Q1931 113 1943 113Z'/%3E%3C/svg%3E"); -webkit-mask:var(--wordmark) left center / contain no-repeat; mask:var(--wordmark) left center / contain no-repeat; }
+/* 主按钮：页面上最主要的一个动作，藏青实底 */
+.primary-button { min-height: 38px; padding: 0 18px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--navy-800); border-radius: var(--radius-sm); background: var(--navy-800); color: white; font-size: var(--text-md); font-weight: 600; text-decoration: none; cursor: pointer; white-space: nowrap; }
+.primary-button:hover:not(:disabled) { border-color: var(--navy-700); background: var(--navy-700); color: white; }
+.primary-button:disabled, .text-button:disabled { opacity: .55; cursor: wait; }
+/* 小号次要按钮：翻页、收起等，白底描边 */
+.text-button { min-height: 32px; padding: 0 12px; display: inline-flex; align-items: center; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--text-soft); font-size: var(--text-sm); text-decoration: none; cursor: pointer; }
+.text-button:hover:not(:disabled) { border-color: var(--navy-600); color: var(--navy-800); }
+/* 表格行内和诊断页面里的操作是文字链接，不带边框，各页面写法一致 */
+td .text-button, .diagnosis-page .text-button { min-height: 0; padding: 2px 4px; display: inline-block; border: 0; background: none; color: var(--navy-600); font-size: var(--text-md); }
+td .text-button:hover:not(:disabled), .diagnosis-page .text-button:hover:not(:disabled) { color: var(--navy-800); text-decoration: underline; text-underline-offset: 3px; }
+td > .text-button + .text-button { margin-left: 10px; }
+.row-actions { display: flex; gap: 12px; white-space: nowrap; }
 .list-actions { display: flex; align-items: center; gap: 12px; }
-.pagination { display: flex; align-items: center; justify-content: space-between; padding: 14px 23px; border-top: 1px solid #edf1f6; color: #8b9bb0; font-size: 11px; }
+.pagination { display: flex; align-items: center; justify-content: space-between; padding: 12px 24px; border-top: 1px solid var(--line); color: var(--text-mute); font-size: var(--text-sm); }
 .pagination div { display: flex; gap: 8px; }
-.modal { width: min(560px, calc(100vw - 28px)); max-height: min(86vh, 900px); padding: 0; border: 1px solid #dce6f1; border-radius: 12px; box-shadow: 0 24px 70px rgba(15, 35, 65, .23); }
+.modal { width: min(560px, calc(100vw - 28px)); max-height: min(86vh, 900px); padding: 0; border: 0; border-radius: var(--radius-md); color: var(--text); box-shadow: var(--shadow-dialog); }
 .modal-wide { width: min(940px, calc(100vw - 28px)); }
-.modal::backdrop { background: rgba(15, 32, 56, .55); }
-.modal-body { padding: 25px; display: flex; flex-direction: column; gap: 18px; }
+.modal::backdrop { background: var(--backdrop); }
+.modal-body { padding: 24px; display: flex; flex-direction: column; gap: 18px; }
 .modal-heading { display: flex; justify-content: space-between; gap: 12px; }
-.modal-heading h2 { margin: 0; color: #19395e; font-size: 19px; }
-.modal-heading p { margin: 7px 0 0; color: #8495a9; font-size: 12px; line-height: 1.5; }
-.close-button { width: 27px; height: 27px; border: 0; background: transparent; color: #8092a8; font-size: 24px; cursor: pointer; }
-.modal label { display: flex; flex-direction: column; gap: 8px; color: #395270; font-size: 12px; font-weight: 600; }
-.modal input:not([type="checkbox"]), .modal textarea { width: 100%; padding: 10px 12px; border: 1px solid #d2ddeb; border-radius: 7px; background: #fff; color: #243b57; font: inherit; font-size: 12px; font-weight: 400; line-height: 1.6; }
-.modal input:focus, .modal textarea:focus { outline: 2px solid #b9d4fa; border-color: #6b9ce2; }
+.modal-heading h2 { margin: 0; color: var(--text); font-size: 18px; font-weight: 600; }
+.modal-heading p { margin: 6px 0 0; color: var(--text-mute); font-size: var(--text-sm); line-height: 1.5; }
+.close-button { width: 28px; height: 28px; border: 0; background: transparent; color: var(--text-mute); font-size: 24px; line-height: 1; cursor: pointer; }
+.close-button:hover { color: var(--text); }
+.modal label { display: flex; flex-direction: column; gap: 8px; color: var(--text-soft); font-size: var(--text-sm); font-weight: 600; }
+.modal input:not([type="checkbox"]), .modal textarea { width: 100%; padding: 9px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font: inherit; font-size: var(--text-md); font-weight: 400; line-height: 1.6; }
+.modal input:focus, .modal textarea:focus { outline: var(--focus-outline); border-color: var(--navy-600); }
 .modal textarea { resize: vertical; min-height: 100px; }
 .modal-actions { display: flex; justify-content: flex-end; gap: 9px; padding-top: 4px; }
-.form-error { margin: 0; color: #af423a; font-size: 12px; line-height: 1.5; }
+.form-error { margin: 0; color: var(--danger); font-size: var(--text-sm); line-height: 1.5; }
 .form-error[hidden], .detail-note[hidden], .citation-list[hidden] { display: none; }
-.article-preview { min-height: 125px; max-height: 250px; overflow: auto; padding: 13px; border: 1px solid #e4ebf4; border-radius: 7px; background: #f8fafc; color: #344c69; font-size: 12px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
-/* 诊断页面沿用原有无边框操作按钮，避免抽取改变视觉层级。 */
-.diagnosis-page .primary-button { background:#347de6; color:white; border:0; padding:12px 20px; border-radius:8px; cursor:pointer; font-weight:600; }
-.diagnosis-page .text-button { border:0; background:none; color:#2d6fce; padding:6px; cursor:pointer; }
-.primary-button, .text-button { text-decoration:none; }
-a.primary-button { display:inline-flex; align-items:center; }
-.visually-hidden { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
-@media(max-width:600px) { .modal-body { padding:18px; } :where(.standard-page) table { min-width:760px; } }
+.article-preview { min-height: 125px; max-height: 250px; overflow: auto; padding: 13px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-soft); color: var(--text); font-size: var(--text-sm); line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+/* 窄屏下列表表格保持最小宽度，在滚动容器里横向滑动，不把一列挤成一字一行 */
+@media (max-width: 600px) { .modal-body { padding: 18px; } .table-scroll > table { min-width: 760px; } }
 /* 全局浏览器人工接管窗口：服务器浏览器实时画面按窗口宽度等比缩放，坐标由脚本换算回页面。 */
 .browser-takeover-dialog { width: min(1320px, calc(100vw - 28px)); }
-.browser-takeover-countdown { flex: none; color: #af423a; font-size: 13px; font-weight: 600; }
-.browser-takeover-status { margin: 0; color: #5d7088; font-size: 12px; }
-.browser-takeover-canvas { display: block; width: 100%; height: auto; border: 1px solid #dce6f1; border-radius: 7px; background: #f3f6fa; touch-action: none; outline: none; }
-.browser-takeover-canvas:focus { border-color: #6b9ce2; }
+.browser-takeover-countdown { flex: none; color: var(--danger); font-size: var(--text-sm); font-weight: 600; }
+.browser-takeover-status { margin: 0; color: var(--text-soft); font-size: var(--text-sm); }
+.browser-takeover-canvas { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-sunken); touch-action: none; outline: none; }
+.browser-takeover-canvas:focus { border-color: var(--navy-600); }

@@ -24,6 +24,8 @@
         });
         return;
     }
+    const {element, button} = window.AdminDom;
+    const time = window.AdminFormat.dateTime;
     let page = 0, keyword = "", loading = false;
     const rows = document.getElementById("project-rows");
     const previous = document.getElementById("previous-page");
@@ -44,31 +46,35 @@
         loading = true; previous.disabled = true; next.disabled = true; showError(""); detail.hidden = true;
         try {
             const result = await request(`/projects?page=${page}&size=20&keyword=${encodeURIComponent(keyword)}`);
-            rows.replaceChildren();
-            for (const project of result.items) {
-                const row = document.createElement("tr");
-                for (const value of [project.id, project.name, project.industry]) {
-                    const cell = document.createElement("td"); cell.textContent = value; row.append(cell);
-                }
-                const sourceCell = document.createElement("td"), source = document.createElement("a");
-                source.textContent = "查看资料"; source.href = project.websiteUrl; source.target = "_blank"; source.rel = "noopener noreferrer";
-                sourceCell.append(source); row.append(sourceCell);
-                const date = document.createElement("td"); date.textContent = new Date(project.createdAt).toLocaleString("zh-CN"); row.append(date);
-                const action = document.createElement("td"), button = document.createElement("button");
-                button.className = "text-button"; button.type = "button"; button.textContent = "查看信息"; button.addEventListener("click", () => showDetail(project));
-                const remove = document.createElement("button");
-                remove.className = "text-button"; remove.type = "button"; remove.textContent = "删除"; remove.addEventListener("click", () => deleteProject(project, remove));
-                action.append(button, remove); row.append(action); rows.append(row);
-            }
+            rows.replaceChildren(...result.items.map(projectRow));
             if (!result.items.length) {
-                const row = document.createElement("tr"), cell = document.createElement("td"); cell.colSpan = 6; cell.className = "table-message";
-                cell.textContent = keyword ? "没有匹配的项目，请调整名称关键词。" : "暂无项目，点击“创建项目”保存第一份基础档案。"; row.append(cell); rows.append(row);
+                const cell = element("td", "table-message", keyword ? "没有匹配的项目，请调整名称关键词。" : "暂无项目，点击“创建项目”保存第一份基础档案。");
+                cell.colSpan = 6;
+                const row = element("tr");
+                row.append(cell);
+                rows.append(row);
             }
             document.getElementById("project-total").textContent = `共 ${result.total} 个项目`;
             document.getElementById("project-page").textContent = `第 ${page + 1} 页`;
             previous.disabled = page === 0; next.disabled = (page + 1) * 20 >= result.total;
         } catch (failure) { showError(failure.message); document.getElementById("project-total").textContent = "加载失败"; }
         finally { loading = false; }
+    }
+    /** 列表里的一行项目：ID、名称、行业、资料链接、创建时间，以及查看信息和删除。 */
+    function projectRow(project) {
+        const row = element("tr");
+        for (const value of [project.id, project.name, project.industry]) row.append(element("td", null, value));
+        const source = element("a", null, "查看资料");
+        source.href = project.websiteUrl;
+        source.target = "_blank";
+        source.rel = "noopener noreferrer";
+        const sourceCell = element("td");
+        sourceCell.append(source);
+        const action = element("td");
+        const remove = button("删除", () => deleteProject(project, remove));
+        action.append(button("查看信息", () => showDetail(project)), remove);
+        row.append(sourceCell, element("td", null, time(project.createdAt)), action);
+        return row;
     }
     /** 二次确认后删除项目及其全部诊断数据；执行中的任务和报告也会被删除，删除后回到当前页刷新。 */
     async function deleteProject(project, button) {

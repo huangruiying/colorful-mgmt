@@ -11,6 +11,8 @@ async page => {
     const report = {id:1, diagnosisTaskId:27, status:"SUCCEEDED", planName:"测试方案", projectName:"测试项目", progress,
         summary:{sample:{}, models:[], strength:[], reservations:[example], criteria:[], concerns:[], byIntent:[]}};
     const content = {id:1, title:"正文测试", originalContent:markdown, optimizedContent:markdown, warnings:[], citations:[]};
+    const publication = {id:1, contentOptimizationRecordId:1, platformDisplayName:"测试平台", platformType:"TEST", publishStatus:"PRE_PUBLISHED",
+        publicationTitle:"测试正文", publicationContent:markdown};
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
     await page.route(origin + "/**", async route => {
@@ -24,6 +26,10 @@ async page => {
         else if (path === "/diagnosis-tasks/27/results") body = {items:[answer], total:1};
         else if (path === "/diagnosis-tasks/27/results/88") body = answer;
         else if (path === "/content-optimize/detail/1") body = {record:content, publishRecords:[]};
+        // 内容页和发布页的脚本没有全局函数，详情从列表行的按钮点开
+        else if (path === "/content-optimize/list") body = {items:[{id:1, title:content.title, publishRecordCount:0, draftCount:0, processingCount:0, failedCount:0}], total:1};
+        else if (path === "/content-publish/list") body = {items:[publication], total:1};
+        else if (path === "/content-publish/titles" || path === "/content-publish/platforms") body = [];
         else if (path === "/favicon.ico") return route.fulfill({status:204});
         await route.fulfill({json:body});
     });
@@ -74,7 +80,7 @@ async page => {
 
     // 2. 通过报告真实按钮打开回答，验证共享渲染及正文布局。
     await page.locator("#report-list button").click();
-    await page.getByRole("tab", {name:"② 可见度与推荐"}).click();
+    await page.getByRole("tab", {name:"可见度与推荐"}).click();
     await page.getByRole("button", {name:"看回答", exact:true}).click();
     await verifyBody("#answer-content", "诊断报告回答");
     await page.setViewportSize({width:1440, height:1000});
@@ -115,14 +121,21 @@ async page => {
 
     // 4. 内容和发布详情只改变视图，原文及编辑框不受渲染影响。
     await page.goto(origin + "/admin/contents.html");
-    await page.evaluate(async () => { document.querySelector("textarea").value = "**编辑框原文**"; await openContentDetail(1); });
+    await page.evaluate(() => { document.querySelector("textarea").value = "**编辑框原文**"; });
+    await page.locator("#record-rows").getByRole("button", {name:"查看详情"}).click();
+    await page.locator("#detail-dialog[open]").waitFor();
     await verifyBody("#original-content", "内容原文");
     await verifyBody("#optimized-content", "内容优化稿");
     if (await page.locator("textarea").first().inputValue() !== "**编辑框原文**") throw Error("编辑框内容改变");
-    if (!(await page.evaluate(() => currentDetail.record.optimizedContent)).startsWith("# 诊断回答")) throw Error("提交源数据被替换成 HTML");
+    // 预发布的最终稿编辑框取接口原文，不是详情里渲染出的 HTML
+    await page.locator("#detail-dialog [data-close]").first().click();
+    await page.locator("#record-rows").getByRole("button", {name:"预发布"}).click();
+    await page.locator("#platform-dialog[open]").waitFor();
+    if (!(await page.locator("#publication-content").inputValue()).startsWith("# 诊断回答")) throw Error("提交源数据被替换成 HTML");
     checks.push("编辑框与提交原文不变");
     await page.goto(origin + "/admin/publications.html");
-    await page.evaluate(text => openRecordDetail({id:1, contentOptimizationRecordId:1, publicationTitle:"测试正文", publicationContent:text}), markdown);
+    await page.locator("#record-rows").getByRole("button", {name:"详情"}).click();
+    await page.locator("#record-dialog[open]").waitFor();
     await verifyBody("#detail-content", "发布正文");
     if (errors.length) throw Error("页面异常：" + errors.join("; "));
     return {passed:checks, pageErrors:errors, screenshots:["markdown-report-desktop.png", "markdown-report-mobile.png"]};

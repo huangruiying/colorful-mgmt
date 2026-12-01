@@ -67,69 +67,87 @@ function renderLoginSummary(platforms) {
 async function loadPlatforms() {
     try {
         const platforms = await request(baseUrl + '/login-statuses');
-        platformNames = Object.fromEntries(platforms.map(platform => [platform.platformType, platform.platformName]));
-        platformLoginMethods = Object.fromEntries(platforms.map(platform =>
-            [platform.platformType, platform.loginMethods || []]));
-        platformScanMethods = Object.fromEntries(platforms.map(platform =>
-            [platform.platformType, platform.scanMethods || []]));
+        rememberPlatforms(platforms);
         renderLoginSummary(platforms);
-        platformRows.replaceChildren();
-        for (const platform of platforms) {
-            const row = document.createElement('tr');
-            // 列表筛选按实际登录状态区分未登录和已失效；未接入单独展示。
-            row.dataset.filterStatus = !platform.supported ? 'NOT_SUPPORTED'
-                : ['LOGGED_IN', 'NOT_LOGGED_IN', 'EXPIRED'].includes(platform.status)
-                    ? platform.status : 'UNKNOWN';
-            for (const [index, value] of [platform.platformName, integrationText(platform), statusText(platform.status),
-                platform.accountName || '—', platform.lastCheckedAt || '—'].entries()) {
-                const cell = document.createElement('td');
-                if (index === 1) {
-                    const badge = document.createElement('span');
-                    const integrationStyle = !platform.supported ? 'status-unknown'
-                        : platform.validatedLogin ? 'status-logged-in' : 'integration-pending';
-                    badge.className = `status-badge ${integrationStyle}`;
-                    badge.textContent = value;
-                    cell.append(badge);
-                } else if (index === 2) {
-                    const badge = document.createElement('span');
-                    const statusStyle = {
-                        LOGGED_IN: 'status-logged-in', NOT_LOGGED_IN: 'status-not-logged-in',
-                        EXPIRED: 'status-not-logged-in'
-                    }[platform.status] || 'status-unknown';
-                    badge.className = `status-badge ${statusStyle}`;
-                    badge.textContent = value;
-                    cell.append(badge);
-                } else cell.textContent = value;
-                row.append(cell);
-            }
-            const action = document.createElement('td');
-            if (platform.supported) {
-                const loginButton = document.createElement('button');
-                loginButton.textContent = platform.status === 'LOGGED_IN' ? '重新登录' : '登录';
-                loginButton.addEventListener('click', () => startLogin(platform.platformType));
-                const checkButton = document.createElement('button');
-                const checking = checkingPlatforms.has(platform.platformType);
-                checkButton.textContent = checking ? '检测中…' : '检测';
-                checkButton.disabled = checking || platform.status === 'NOT_LOGGED_IN';
-                checkButton.addEventListener('click', () => checkLogin(platform.platformType, checkButton));
-                action.append(loginButton, checkButton);
-            } else {
-                action.textContent = '待接入';
-            }
-            row.append(action);
-            platformRows.append(row);
-        }
-        const emptyRow = document.createElement('tr');
-        const emptyCell = document.createElement('td');
-        emptyCell.colSpan = 6;
-        emptyCell.textContent = '暂无符合该状态的平台';
-        emptyRow.append(emptyCell);
-        platformRows.append(emptyRow);
+        platformRows.replaceChildren(...platforms.map(platformRow), emptyFilterRow());
         filterPlatformRows();
         showNotice('');
     } catch (error) {
         showNotice(error.message);
     }
+}
+
+/** 记下各平台的名称、登录方式和扫码方式，打开登录窗口时按平台取用。 */
+function rememberPlatforms(platforms) {
+    platformNames = Object.fromEntries(platforms.map(platform => [platform.platformType, platform.platformName]));
+    platformLoginMethods = Object.fromEntries(platforms.map(platform =>
+        [platform.platformType, platform.loginMethods || []]));
+    platformScanMethods = Object.fromEntries(platforms.map(platform =>
+        [platform.platformType, platform.scanMethods || []]));
+}
+
+/** 列表里的一行平台：名称、接入状态、登录状态、账号、上次检测时间和操作。 */
+function platformRow(platform) {
+    const row = document.createElement('tr');
+    // 列表筛选按实际登录状态区分未登录和已失效；未接入单独展示。
+    row.dataset.filterStatus = !platform.supported ? 'NOT_SUPPORTED'
+        : ['LOGGED_IN', 'NOT_LOGGED_IN', 'EXPIRED'].includes(platform.status)
+            ? platform.status : 'UNKNOWN';
+    const integrationStyle = !platform.supported ? 'status-unknown'
+        : platform.validatedLogin ? 'status-logged-in' : 'integration-pending';
+    const statusStyle = {
+        LOGGED_IN: 'status-logged-in', NOT_LOGGED_IN: 'status-not-logged-in',
+        EXPIRED: 'status-not-logged-in'
+    }[platform.status] || 'status-unknown';
+    row.append(textCell(platform.platformName), badgeCell(integrationText(platform), integrationStyle),
+        badgeCell(statusText(platform.status), statusStyle), textCell(platform.accountName || '—'),
+        textCell(window.AdminFormat.dateTime(platform.lastCheckedAt)), platformActionCell(platform));
+    return row;
+}
+
+function textCell(text) {
+    const cell = document.createElement('td');
+    cell.textContent = text;
+    return cell;
+}
+
+/** 放一个带颜色的状态标签的格子；style 是标签的状态样式类。 */
+function badgeCell(text, style) {
+    const badge = document.createElement('span');
+    badge.className = `status-badge ${style}`;
+    badge.textContent = text;
+    const cell = document.createElement('td');
+    cell.append(badge);
+    return cell;
+}
+
+/** 已接入的平台可以登录（已登录时为重新登录）和检测，检测中或未登录时检测不可点；未接入的写“待接入”。 */
+function platformActionCell(platform) {
+    const action = document.createElement('td');
+    if (!platform.supported) {
+        action.textContent = '待接入';
+        return action;
+    }
+    const loginButton = document.createElement('button');
+    loginButton.textContent = platform.status === 'LOGGED_IN' ? '重新登录' : '登录';
+    loginButton.addEventListener('click', () => startLogin(platform.platformType));
+    const checkButton = document.createElement('button');
+    const checking = checkingPlatforms.has(platform.platformType);
+    checkButton.textContent = checking ? '检测中…' : '检测';
+    checkButton.disabled = checking || platform.status === 'NOT_LOGGED_IN';
+    checkButton.addEventListener('click', () => checkLogin(platform.platformType, checkButton));
+    action.append(loginButton, checkButton);
+    return action;
+}
+
+/** 列表末尾固定一行“暂无符合该状态的平台”，筛选后一个平台都不显示时才露出来（见 filterPlatformRows）。 */
+function emptyFilterRow() {
+    const emptyCell = document.createElement('td');
+    emptyCell.colSpan = 6;
+    emptyCell.textContent = '暂无符合该状态的平台';
+    const emptyRow = document.createElement('tr');
+    emptyRow.append(emptyCell);
+    return emptyRow;
 }
 
 function filterPlatformRows() {
@@ -290,90 +308,129 @@ loginScreenshot.addEventListener('error', () => {
 /** 在选定平台开启登录页；旧读取失效后展示新进度，扫码模式才启动结果轮询。 */
 async function startLogin(platform, scanMethod = 'PLATFORM_APP', requestedMode) {
     if (loginBusy) return;
-    // 没有平台 App 扫码的平台（如一点资讯只有微信、QQ），默认改用它实际支持的第一种扫码方式
-    const supportedScanMethods = platformScanMethods[platform] || [];
-    if (scanMethod === 'PLATFORM_APP' && supportedScanMethods.length && !supportedScanMethods.includes('PLATFORM_APP')) {
-        scanMethod = supportedScanMethods[0];
-    }
+    scanMethod = supportedScanMethod(platform, scanMethod);
     setLoginBusy(true);
     const generation = ++loginGeneration;
     try {
         stopPolling();
         showNotice('');
         activePlatform = platform;
-        document.getElementById('login-title').textContent = `${platformNames[platform] || platform}登录`;
-        document.getElementById('login-description').textContent = platform === 'ZHIHU'
-            ? '在此完成扫码或输入登录信息；确认登录成功后自动保存会话和账号状态。'
-            : '按此平台支持的方式登录；确认账号身份后自动保存会话。';
-        const methods = platformLoginMethods[platform] || ['qr'];
-        document.getElementById('platform-agreement').hidden = !platformAgreementLinks[platform];
-        if (!loginTask.open) document.getElementById('agree-to-platform-terms').checked = false;
-        if (platformAgreementLinks[platform]) {
-            const agreementLink = document.getElementById('platform-agreement-link');
-            agreementLink.href = platformAgreementLinks[platform][0];
-            agreementLink.textContent = platformAgreementLinks[platform][1];
-        }
-        document.getElementById('login-modes').hidden = methods.length < 2;
-        for (const button of document.querySelectorAll('[data-login-mode]')) {
-            button.hidden = !methods.includes(button.dataset.loginMode);
-        }
-        const scanMethods = platformScanMethods[platform] || [];
-        document.getElementById('scan-methods').hidden = scanMethods.length < 2;
-        for (const button of document.querySelectorAll('[data-scan-method]')) {
-            button.hidden = !scanMethods.includes(button.dataset.scanMethod);
-        }
-        document.querySelector('[data-scan-method="PLATFORM_APP"]').textContent =
-            platform === 'ZHIHU' ? '知乎 App' : '平台 App';
-        const mode = requestedMode || methods[0];
-        selectLoginMode(mode);
-        if (methods.includes('qr')) selectScanMethod(scanMethod);
-        scanPreview.hidden = mode !== 'qr';
-        scanPlaceholder.hidden = false;
-        scanPlaceholderText.textContent = '正在加载扫码图片…';
-        loginScreenshot.hidden = true;
-        loginScreenshot.removeAttribute('src');
-        loginFailureScreenshot.hidden = true;
-        loginFailureScreenshot.removeAttribute('src');
-        loginFeedback.textContent = mode === 'qr' ? '正在加载扫码图片…' : '正在打开平台登录页…';
-        loginFeedback.classList.toggle('login-feedback-error', false);
+        const mode = prepareLoginDialog(platform, scanMethod, requestedMode);
         if (!loginTask.open) loginTask.showModal();
-        // 微信、QQ 授权须用户先同意平台协议：弹窗先展示协议，勾选后点“刷新扫码图片”再打开授权页
-        if (mode === 'qr' && (scanMethod === 'WECHAT' || scanMethod === 'QQ') && platformAgreementLinks[platform]
-            && !document.getElementById('agree-to-platform-terms').checked) {
+        if (needsPlatformAgreement(platform, mode, scanMethod)) {
             scanPlaceholderText.textContent = '请先勾选上方协议，再点击“刷新扫码图片”';
             loginFeedback.textContent = `请先阅读并同意${platformNames[platform]}用户协议。`;
             return;
         }
-        const params = new URLSearchParams({
-            agreedToPlatformTerms: document.getElementById('agree-to-platform-terms').checked
-        });
-        if (mode === 'qr') params.set('scanMethod', scanMethod);
-        const scanQuery = `?${params}`;
-        const progress = await request(`${baseUrl}/${platform}/login${scanQuery}`, { method: 'POST' });
+        const progress = await request(`${baseUrl}/${platform}/login${loginQuery(mode, scanMethod)}`, { method: 'POST' });
         if (generation !== loginGeneration) return;
         loginPageFailed = false;
         renderProgress(progress);
         if (mode === 'qr') startPolling();
     } catch (error) {
         if (generation !== loginGeneration) return;
-        stopPolling();
-        loginPageFailed = true;
-        loginFeedback.textContent = `${platformNames[platform] || platform}登录页打开失败：${error.message}`;
-        loginFeedback.classList.toggle('login-feedback-error', true);
-        scanPreview.hidden = true;
-        loginScreenshot.removeAttribute('src');
-        // 服务端附带失败时的登录页截图，直接展示页面卡住的位置（如滑块验证）
-        if (error.screenshotBase64) {
-            loginFailureScreenshot.src = `data:image/png;base64,${error.screenshotBase64}`;
-            loginFailureScreenshot.hidden = false;
-        }
-        const retryButton = document.getElementById('refresh-login');
-        retryButton.hidden = false;
-        retryButton.textContent = '重试打开登录页';
-        showNotice(`${platformNames[platform] || platform}登录失败：${error.message}`);
+        showLoginPageFailure(platform, error);
     } finally {
         setLoginBusy(false);
     }
+}
+
+// 没有平台 App 扫码的平台（如一点资讯只有微信、QQ），默认改用它实际支持的第一种扫码方式
+function supportedScanMethod(platform, scanMethod) {
+    const supportedScanMethods = platformScanMethods[platform] || [];
+    if (scanMethod === 'PLATFORM_APP' && supportedScanMethods.length && !supportedScanMethods.includes('PLATFORM_APP')) {
+        return supportedScanMethods[0];
+    }
+    return scanMethod;
+}
+
+/** 按平台准备登录窗口：标题与说明、平台协议、可选的登录方式与扫码方式，图片区和提示回到“正在加载”；返回本次使用的登录方式。 */
+function prepareLoginDialog(platform, scanMethod, requestedMode) {
+    document.getElementById('login-title').textContent = `${platformNames[platform] || platform}登录`;
+    document.getElementById('login-description').textContent = platform === 'ZHIHU'
+        ? '在此完成扫码或输入登录信息；确认登录成功后自动保存会话和账号状态。'
+        : '按此平台支持的方式登录；确认账号身份后自动保存会话。';
+    const methods = platformLoginMethods[platform] || ['qr'];
+    renderPlatformAgreement(platform);
+    showAvailableMethods(platform, methods);
+    const mode = requestedMode || methods[0];
+    selectLoginMode(mode);
+    if (methods.includes('qr')) selectScanMethod(scanMethod);
+    resetScanPreview(mode);
+    return mode;
+}
+
+/** 有平台协议的平台显示协议链接；窗口新打开时取消上一次的勾选。 */
+function renderPlatformAgreement(platform) {
+    document.getElementById('platform-agreement').hidden = !platformAgreementLinks[platform];
+    if (!loginTask.open) document.getElementById('agree-to-platform-terms').checked = false;
+    if (platformAgreementLinks[platform]) {
+        const agreementLink = document.getElementById('platform-agreement-link');
+        agreementLink.href = platformAgreementLinks[platform][0];
+        agreementLink.textContent = platformAgreementLinks[platform][1];
+    }
+}
+
+/** 只显示该平台支持的登录方式和扫码方式，只有一种时整组隐藏。 */
+function showAvailableMethods(platform, methods) {
+    document.getElementById('login-modes').hidden = methods.length < 2;
+    for (const button of document.querySelectorAll('[data-login-mode]')) {
+        button.hidden = !methods.includes(button.dataset.loginMode);
+    }
+    const scanMethods = platformScanMethods[platform] || [];
+    document.getElementById('scan-methods').hidden = scanMethods.length < 2;
+    for (const button of document.querySelectorAll('[data-scan-method]')) {
+        button.hidden = !scanMethods.includes(button.dataset.scanMethod);
+    }
+    document.querySelector('[data-scan-method="PLATFORM_APP"]').textContent =
+        platform === 'ZHIHU' ? '知乎 App' : '平台 App';
+}
+
+/** 图片区回到“正在加载扫码图片”，清掉上一次的二维码和失败截图；非扫码方式隐藏图片区。 */
+function resetScanPreview(mode) {
+    scanPreview.hidden = mode !== 'qr';
+    scanPlaceholder.hidden = false;
+    scanPlaceholderText.textContent = '正在加载扫码图片…';
+    loginScreenshot.hidden = true;
+    loginScreenshot.removeAttribute('src');
+    loginFailureScreenshot.hidden = true;
+    loginFailureScreenshot.removeAttribute('src');
+    loginFeedback.textContent = mode === 'qr' ? '正在加载扫码图片…' : '正在打开平台登录页…';
+    loginFeedback.classList.toggle('login-feedback-error', false);
+}
+
+// 微信、QQ 授权须用户先同意平台协议：弹窗先展示协议，勾选后点“刷新扫码图片”再打开授权页
+function needsPlatformAgreement(platform, mode, scanMethod) {
+    return mode === 'qr' && (scanMethod === 'WECHAT' || scanMethod === 'QQ') && Boolean(platformAgreementLinks[platform])
+        && !document.getElementById('agree-to-platform-terms').checked;
+}
+
+/** 打开登录页的查询参数：是否已同意平台协议，扫码时再带上扫码方式。 */
+function loginQuery(mode, scanMethod) {
+    const params = new URLSearchParams({
+        agreedToPlatformTerms: document.getElementById('agree-to-platform-terms').checked
+    });
+    if (mode === 'qr') params.set('scanMethod', scanMethod);
+    return `?${params}`;
+}
+
+/** 登录页打开失败：停止查询，弹窗里写明原因，按钮改成“重试打开登录页”，页面顶部也提示一次。 */
+function showLoginPageFailure(platform, error) {
+    stopPolling();
+    loginPageFailed = true;
+    loginFeedback.textContent = `${platformNames[platform] || platform}登录页打开失败：${error.message}`;
+    loginFeedback.classList.toggle('login-feedback-error', true);
+    scanPreview.hidden = true;
+    loginScreenshot.removeAttribute('src');
+    // 服务端附带失败时的登录页截图，直接展示页面卡住的位置（如滑块验证）
+    if (error.screenshotBase64) {
+        loginFailureScreenshot.src = `data:image/png;base64,${error.screenshotBase64}`;
+        loginFailureScreenshot.hidden = false;
+    }
+    const retryButton = document.getElementById('refresh-login');
+    retryButton.hidden = false;
+    retryButton.textContent = '重试打开登录页';
+    showNotice(`${platformNames[platform] || platform}登录失败：${error.message}`);
 }
 
 /** 串行提交登录交互，保留协议勾选要求；发码后不提前轮询登录结果。 */

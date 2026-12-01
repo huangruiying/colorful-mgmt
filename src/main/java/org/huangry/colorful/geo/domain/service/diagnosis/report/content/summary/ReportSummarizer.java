@@ -68,7 +68,7 @@ public class ReportSummarizer {
      * @param dimensionMapping 维度归一映射，未覆盖的维度保持原名
      * @param judgeChannel 判定渠道快照
      * @param promptVersion 判定提示词版本
-     * @return 汇总 JSON：①② 使用 sample、models、strength、reservations、criteria、concerns；
+     * @return 汇总 JSON：①② 使用 sample、models、strength、reservations、criteria、concerns、questionVisibility（逐题可见度）；
      *         ③ 品牌认知使用 brand，④ 竞品对比使用 competitor，⑤ 引用与内容使用 source，⑥ 使用 issues（advice 由后台执行器另行写入）；
      *         ⑦ 地域报告使用 region（各地域的 strategy 由后台执行器另行写入）；
      *         ⓪ 诊断大盘使用 dashboard

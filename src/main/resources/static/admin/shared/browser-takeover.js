@@ -2,7 +2,7 @@
 /**
  * 全局浏览器人工接管窗口：服务器上的自动化浏览器需要人工操作时（如平台验证），在任意管理页弹出接管窗口，
  * 由用户本人在服务器页面的实时画面上操作。只展示画面、按原始时间间隔转发鼠标键盘操作，不替用户判断或操作。
- * 依赖 shared/http.js；一次只展示一条，处理完自动轮到下一条。
+ * 依赖 shared/http.js、shared/dom.js；一次只展示一条，处理完自动轮到下一条。
  */
 (() => {
     /** 查询待接管列表的间隔。 */
@@ -45,8 +45,8 @@
         status.className = "browser-takeover-status";
         const actions = document.createElement("div");
         actions.className = "modal-actions";
-        const postpone = actionButton("稍后处理", "text-button", () => closeCurrent(true));
-        const abandon = actionButton("放弃接管", "text-button", abandonCurrent);
+        const postpone = window.AdminDom.button("稍后处理", () => closeCurrent(true));
+        const abandon = window.AdminDom.button("放弃接管", abandonCurrent);
         actions.append(abandon, postpone);
         body.append(heading, status, canvas, actions);
         dialog.append(body);
@@ -54,16 +54,6 @@
         dialog.addEventListener("cancel", event => event.preventDefault());
         bindCanvasInput();
         document.body.append(dialog);
-    }
-
-    /** 创建窗口底部按钮。 */
-    function actionButton(text, className, onClick) {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.className = className;
-        button.textContent = text;
-        button.addEventListener("click", onClick);
-        return button;
     }
 
     /** 定时查询待接管列表；窗口已打开或页面在后台时跳过，不打扰当前操作。 */

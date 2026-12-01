@@ -14,7 +14,10 @@ function createNavigation() {
         createElement:element, createTextNode:text => ({textContent:text}),
         querySelector:selector => selector === ".breadcrumb" ? breadcrumb : null
     }});
-    vm.runInContext(fs.readFileSync(path.join(__dirname, "../../main/resources/static/admin/shared/navigation.js"), "utf8"), context);
+    // 导航用 shared/dom.js 建元素，页面上它先于导航加载
+    for (const file of ["shared/dom.js", "shared/navigation.js"]) {
+        vm.runInContext(fs.readFileSync(path.join(__dirname, "../../main/resources/static/admin", file), "utf8"), context);
+    }
     const nodes = root => [root, ...root.children?.flatMap(nodes) || []];
     return {sidebar, breadcrumb, nodes, render:context.window.AdminNavigation.render};
 }
@@ -41,7 +44,11 @@ test("重复渲染不累积菜单，品牌首页和图标可访问性统一", ()
     const all = nav.nodes(nav.sidebar);
     assert.equal(all.filter(node => node.tag === "nav").length, 1);
     assert.equal(nav.sidebar.children[0].href.split("?")[0], "./contents.html");
-    for (const node of all.filter(node => ["brand-mark", "navigation-icon", "navigation-caret"].includes(node.className))) {
+    const decorations = all.filter(node => ["brand-wordmark", "navigation-icon", "navigation-caret"].includes(node.className));
+    for (const node of decorations) {
         assert.equal(node.attributes["aria-hidden"], "true");
     }
+    // 品牌字样是图形，读屏读不到，品牌名要写在链接的名称里
+    assert.equal(decorations.filter(node => node.className === "brand-wordmark").length, 1);
+    assert.equal(nav.sidebar.children[0].attributes["aria-label"], "船亿汇 内容运营工作台首页");
 });

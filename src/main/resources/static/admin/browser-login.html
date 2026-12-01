@@ -3,22 +3,26 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>浏览器登录管理 · GEO 管理平台</title>
-    <link rel="stylesheet" href="./styles.css?v=20261021-login1">
-    <link rel="stylesheet" href="./styles/components.css?v=20261031-takeover1">
-    <link rel="stylesheet" href="./browser-login.css?v=20261029-failure1">
+    <title>浏览器登录管理 · 内容运营工作台</title>
+    <link rel="stylesheet" href="./styles.css?v=20261130-font1">
+    <link rel="stylesheet" href="./styles/theme-preview.css?v=20261130-theme2">
+    <script src="./shared/theme-preview.js?v=20261201-theme3"></script>
+    <script src="./shared/dom.js?v=20261201-dom1"></script>
+    <link rel="stylesheet" href="./styles/components.css?v=20261130-font1">
+    <link rel="stylesheet" href="./browser-login.css?v=20261126-navy5">
     <script src="./shared/http.js?v=20261029-failure1" defer></script>
-    <script src="./browser-login.js?v=20261031-check1" defer></script>
-    <script src="./shared/navigation.js?v=20261119-prompt1" defer></script>
-    <script src="./shared/browser-takeover.js?v=20261101-replay1" defer></script>
+    <script src="./shared/format.js?v=20261201-time1" defer></script>
+    <script src="./browser-login.js?v=20261201-refactor1" defer></script>
+    <script src="./shared/navigation.js?v=20261201-dom1" defer></script>
+    <script src="./shared/browser-takeover.js?v=20261201-dom1" defer></script>
 </head>
 <body>
 <div class="app-shell">
     <aside class="sidebar" aria-label="主导航" data-admin-navigation></aside>
     <div class="main-area">
-        <header class="topbar"><div class="breadcrumb" aria-label="当前位置"></div><div class="topbar-label">管理平台</div></header>
+        <header class="topbar"><div class="breadcrumb" aria-label="当前位置"></div><div class="topbar-label"></div></header>
         <main class="content">
-            <div class="page-heading"><div><p class="eyebrow">PUBLISHING CHANNELS</p><h1>浏览器登录管理</h1>
+            <div class="page-heading"><div><h1>浏览器登录管理</h1>
                 <p class="page-description">查看已接入浏览器登录的平台账号状态，发布前确认目标平台是否可用。</p></div>
                 <button id="check-logged-in-platforms" class="refresh-button" type="button">
                     <span class="refresh-icon" aria-hidden="true">↻</span><span>刷新状态</span>

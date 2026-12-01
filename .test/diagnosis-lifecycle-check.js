@@ -22,7 +22,8 @@ async page => {
         const set = window.setTimeout.bind(window), clear = window.clearTimeout.bind(window);
         const timers = new Map(); let id = -1;
         window.setTimeout = (callback, delay, ...args) => {
-            if (delay === 3000 || delay === 5000) { const key = id--; timers.set(key, {callback, delay}); return key; }
+            // 只接管本页列表和详情的轮询；全局人工接管的查询（pollTakeovers）也是 3 秒一轮，照常用真实计时器
+            if ((delay === 3000 || delay === 5000) && callback.name !== "pollTakeovers") { const key = id--; timers.set(key, {callback, delay}); return key; }
             return set(callback, delay, ...args);
         };
         window.clearTimeout = key => { timers.delete(key); clear(key); };
@@ -70,6 +71,8 @@ async page => {
         else if (/\/diagnosis-tasks\/27\/results\/(11|12)$/.test(path)) body = answers.find(answer => path.endsWith("/" + answer.id));
         else if (path === "/diagnosis-plans") body = {items:[{id:1, name:"测试方案", projectName:"测试项目"}], total:1};
         else if (path === "/llm-channels") body = {items:[], total:0};
+        // 全局人工接管每 3 秒查询一次待接管列表（shared/browser-takeover.js），没有待接管时为空
+        else if (path === "/browser-takeovers") body = [];
         else throw new Error("未定义的测试接口：" + path);
         return route.fulfill({json:body});
     });
@@ -86,7 +89,7 @@ async page => {
     postRelease();
     await page.locator("#report-detail-title").filter({hasText:"#5"}).waitFor();
     checks.push("报告提交中保持窗口且仅提交一次");
-    await page.getByRole("tab", {name:"② 可见度与推荐", exact:true}).click();
+    await page.getByRole("tab", {name:"可见度与推荐", exact:true}).click();
     // 旧回答晚到且报错，不能清空新回答或显示旧错误。
     holdAnswer = true;
     const oldAnswerHeld = waitForHold("answer");

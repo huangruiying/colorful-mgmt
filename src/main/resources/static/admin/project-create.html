@@ -4,20 +4,23 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#10233f">
-    <title>项目创建 · GEO 管理平台</title>
-    <link rel="stylesheet" href="./styles.css?v=20261021-login1">
-    <link rel="stylesheet" href="./styles/components.css?v=20261031-takeover1">
-    <link rel="stylesheet" href="./styles/forms.css?v=20261017-layout4">
-    <script src="./shared/navigation.js?v=20261119-prompt1" defer></script>
-    <script src="./shared/browser-takeover.js?v=20261101-replay1" defer></script>
+    <title>项目创建 · 内容运营工作台</title>
+    <link rel="stylesheet" href="./styles.css?v=20261130-font1">
+    <link rel="stylesheet" href="./styles/theme-preview.css?v=20261130-theme2">
+    <script src="./shared/theme-preview.js?v=20261201-theme3"></script>
+    <script src="./shared/dom.js?v=20261201-dom1"></script>
+    <link rel="stylesheet" href="./styles/components.css?v=20261130-font1">
+    <link rel="stylesheet" href="./styles/forms.css?v=20261126-navy1">
+    <script src="./shared/navigation.js?v=20261201-dom1" defer></script>
+    <script src="./shared/browser-takeover.js?v=20261201-dom1" defer></script>
 </head>
 <body class="standard-page">
 <div class="app-shell">
     <aside class="sidebar" aria-label="主导航" data-admin-navigation></aside>
     <div class="main-area">
-        <header class="topbar"><div class="breadcrumb" aria-label="当前位置"></div><div class="topbar-label">管理平台</div></header>
+        <header class="topbar"><div class="breadcrumb" aria-label="当前位置"></div><div class="topbar-label"></div></header>
         <main class="content">
-            <div class="page-heading"><div><p class="eyebrow">PROJECT MANAGEMENT</p><h1>项目创建</h1><p class="page-description">保存项目或产品的基础资料，后续监测与分析任务可直接关联项目。</p></div></div>
+            <div class="page-heading"><div><h1>项目创建</h1><p class="page-description">保存项目或产品的基础资料，后续监测与分析任务可直接关联项目。</p></div></div>
             <form id="project-form">
 <section class="list-panel form-section"><div class="panel-heading"><div><h2>基础信息</h2><p>以下五项为必填，作为后续监测与分析的基础资料。</p></div></div><div class="form-grid">
 <label class="form-field"><span>项目／产品名称 <em>必填</em></span><input id="name" name="name" placeholder="例如：迈极炫 MAGICSHINE" required maxlength="200" type="text"></label>
@@ -44,6 +47,6 @@
     </div>
 </div>
 <script src="./shared/http.js?v=20261029-failure1"></script>
-<script src="./projects.js?v=20261027-delete1"></script>
+<script src="./projects.js?v=20261201-refactor1"></script>
 </body>
 </html>
