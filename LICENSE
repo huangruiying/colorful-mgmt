@@ -1,21 +1,45 @@
-MIT License
+专有软件许可声明 / Proprietary License
 
-Copyright (c) 2026 Ronin
+Copyright (c) 2026 Ronin. All rights reserved.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+本软件（包括源代码、目标代码、文档、提示词模板、数据库脚本及其他相关资料）为
+版权所有者的专有财产和商业秘密，受著作权法及相关法律保护。
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+未经版权所有者事先书面许可，任何人不得：
+1. 使用、复制、修改、合并、发布、分发、再许可或出售本软件的全部或部分；
+2. 对本软件进行反编译、反汇编、逆向工程，或以任何方式推导其源代码、算法、
+   提示词与业务规则；
+3. 将本软件的全部或部分用于训练、微调或评测机器学习模型，或提交给第三方
+   人工智能服务进行分析、还原或改写。
+
+获得书面授权的人员只能在授权范围内使用本软件，并应对其内容保密。
+
+本软件按“现状”提供，不附带任何明示或默示的担保。在法律允许的最大范围内，
+版权所有者不对因使用本软件产生的任何损失承担责任。
+
+--------------------------------------------------------------------------------
+
+Copyright (c) 2026 Ronin. All rights reserved.
+
+This software, including its source code, object code, documentation, prompt
+templates, database scripts and related materials, is the proprietary and
+confidential property of the copyright holder.
+
+Without the prior written permission of the copyright holder, no person may:
+1. use, copy, modify, merge, publish, distribute, sublicense or sell the
+   software, in whole or in part;
+2. decompile, disassemble, reverse engineer, or otherwise attempt to derive
+   the source code, algorithms, prompts or business rules of the software;
+3. use the software, in whole or in part, to train, fine-tune or evaluate any
+   machine learning model, or submit it to any third-party artificial
+   intelligence service for analysis, reconstruction or rewriting.
+
+Persons granted written permission may use the software only within the scope
+of that permission and shall keep its contents confidential.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+IMPLIED. TO THE MAXIMUM EXTENT PERMITTED BY LAW, THE COPYRIGHT HOLDER SHALL NOT
+BE LIABLE FOR ANY DAMAGES ARISING FROM THE USE OF THE SOFTWARE.
+
+If the Chinese and English versions differ, the Chinese version prevails.
+如中英文版本不一致，以中文版本为准。
