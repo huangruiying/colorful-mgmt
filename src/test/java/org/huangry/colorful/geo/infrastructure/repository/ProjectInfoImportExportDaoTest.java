@@ -1,9 +1,11 @@
 package org.huangry.colorful.geo.infrastructure.repository;
 
 import org.huangry.colorful.geo.infrastructure.common.enums.ProjectInfoImportExportTable;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.ArgumentCaptor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowCallbackHandler;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -12,6 +14,8 @@ import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Locale;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -64,5 +68,41 @@ class ProjectInfoImportExportDaoTest {
             assertTrue(row.path("created_at").isTextual());
             assertEquals(expectedText, row.path("created_at").asText());
         }
+    }
+
+    /**
+     * 导出 SQL 不让数据库排序，数据库返回的行顺序打乱时，导出结果仍按来源 ID 升序。
+     * <p>数据库排序会把整行大字段放进排序缓冲，单行超过 256 KiB 时 MySQL 报 1038，导出失败（项目 16 报告，2026-12-01）。</p>
+     * @throws Exception 模拟 JDBC 调用失败
+     */
+    @Test
+    void shouldSortExportRowsByIdWithoutDatabaseOrdering() throws Exception {
+        // 1. 模拟数据库按 30、10、20 的顺序返回报告行，并记录实际执行的 SQL
+        JdbcTemplate jdbc = mock(JdbcTemplate.class);
+        ResultSet result = mock(ResultSet.class);
+        ResultSetMetaData metadata = mock(ResultSetMetaData.class);
+        when(result.getMetaData()).thenReturn(metadata);
+        when(metadata.getColumnCount()).thenReturn(1);
+        when(metadata.getColumnLabel(1)).thenReturn("id");
+        when(result.getObject(1)).thenReturn(30L, 10L, 20L);
+        doAnswer(invocation -> {
+            RowCallbackHandler handler = invocation.getArgument(1);
+            for (int row = 0; row < 3; row++) {
+                handler.processRow(result);
+            }
+            return null;
+        }).when(jdbc).query(anyString(), any(RowCallbackHandler.class), any(Object[].class));
+        ProjectInfoImportExportDao importExportDao = new ProjectInfoImportExportDao();
+        ReflectionTestUtils.setField(importExportDao, "jdbcTemplate", jdbc);
+
+        // 2. 读取一个项目的报告分区
+        var rows = importExportDao.listProjectRows(ProjectInfoImportExportTable.REPORT, 16);
+
+        // 3. SQL 不含排序子句，结果在程序内按 ID 升序排列
+        ArgumentCaptor<String> sql = ArgumentCaptor.forClass(String.class);
+        verify(jdbc).query(sql.capture(), any(RowCallbackHandler.class), any(Object[].class));
+        assertFalse(sql.getValue().toUpperCase(Locale.ROOT).contains("ORDER BY"), sql.getValue());
+        assertEquals(List.of(10L, 20L, 30L), List.of(rows.get(0).path("id").asLong(),
+                rows.get(1).path("id").asLong(), rows.get(2).path("id").asLong()));
     }
 }

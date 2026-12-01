@@ -30,7 +30,7 @@
                 <div class="pagination"><span id="project-page"></span><div><button class="text-button" id="previous-page" type="button">上一页</button><button class="text-button" id="next-page" type="button">下一页</button></div></div>
             </section>
             <section class="list-panel">
-                <div class="panel-heading"><div><h2>导入项目数据</h2><p>导入后保留原名称并生成新的项目 ID，不覆盖已有项目。目标环境必须先配置文件引用的全部渠道编码。API Key 不随文件迁移。</p><p>历史记录不会自动执行。要继续诊断，请从导入的方案创建新任务。每次成功导入都会新建一个项目副本。</p></div></div>
+                <div class="panel-heading"><div><h2>导入项目数据</h2><p>导入后保留原名称并生成新的项目 ID，不覆盖已有项目。导入的数据不关联本环境的模型渠道：历史回答和报告只供查看，不能重跑判定或重试；方案上选的测试渠道不导入。</p><p>历史记录不会自动执行。要继续诊断，请先在导入的方案里选择测试渠道，再创建新任务。每次成功导入都会新建一个项目副本。</p></div></div>
                 <form id="project-import"><label for="project-file">选择项目 JSON 文件</label><input id="project-file" type="file" accept=".json,application/json" required><button class="primary-button" id="import-button" type="submit">导入为新项目</button></form>
                 <div id="import-result" role="status" hidden></div>
             </section>

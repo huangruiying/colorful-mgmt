@@ -14,18 +14,42 @@ import org.springframework.stereotype.Repository;
 
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 import static org.huangry.colorful.geo.infrastructure.common.enums.ProjectInfoImportExportTable.*;
 
 /**
- * 项目导入导出的数据库读写：按白名单字段读取一个项目的八张表，并把导入数据逐行插入为新记录。
- * <p>表名和字段只取自 {@link ProjectInfoImportExportTable}，SQL 值全部参数绑定。</p>
- * <p>事务、文件校验、ID 映射和幂等键清理由领域服务负责。</p>
+ * <pre>
+ * 项目导入导出的数据库读写：读出一个项目在八张表里的数据，或把导入文件逐行写成新记录
+ *
+ * 负责：
+ * - 按白名单字段读取一个项目的关联行，时间转成本地时间文本，JSON 列转成 JSON 值，按 ID 升序返回
+ * - 导入时逐行插入并取回新生成的 ID；为历史数据里的渠道借渠道表的自增 ID，不留下渠道记录
+ *
+ * 核心入口：
+ * - listProjectRows(...)：导出时领域服务在只读事务里逐表调用
+ * - listChannelCodes()：导出时领域服务把渠道 ID 换成渠道编码
+ * - reserveChannelId()、insertArchiveRow(...)、deleteReservedQuestion(...)：导入事务内由领域服务调用
+ *
+ * 约束：
+ * - 表名和字段只取自 {@link ProjectInfoImportExportTable}，SQL 值全部参数绑定
+ * - 读取项目数据不在 SQL 里排序，取回后在程序内按 ID 排序（原因见说明）
+ *
+ * 不负责：
+ * - 事务、文件校验、ID 映射和幂等键清理（ProjectInfoImportExportService）
+ *
+ * 说明：
+ * - MySQL 对 ORDER BY 做文件排序时会把整行连同大字段放进排序缓冲（sort_buffer_size，默认 256 KiB），
+ *   单行放不下即报 1038 Out of sort memory；本机项目 16 有一份报告单行约 254 KiB，导出因此失败（2026-12-01）
+ * - 程序内排序只多一份行引用列表，行数据本来就要全部读进内存生成文件；单项目文件上限 50 MiB
+ * </pre>
  */
 @Repository
 public class ProjectInfoImportExportDao {
@@ -34,30 +58,23 @@ public class ProjectInfoImportExportDao {
 
 	/**
 	 * 从同一个事务快照读取项目关联行；任务同时按方案和历史项目筛选，交叉归属由上层拒绝。
+	 * <p>行按来源 ID 升序返回，排序在程序内完成，不让数据库对含大字段的整行排序。</p>
 	 *
 	 * @param table     固定迁移表
 	 * @param projectId 来源项目 ID
-	 * @return 固定字段构成的数据行，JSON 列已恢复为 JSON 值
+	 * @return 按 ID 升序的固定字段数据行，JSON 列已恢复为 JSON 值
 	 */
 	public ArrayNode listProjectRows(ProjectInfoImportExportTable table, long projectId) {
-		// 组装固定的项目归属路径，不接受请求传入表名或筛选表达式
-		String plans = "SELECT id FROM geo_diagnosis_plan WHERE project_id = ?";
-		String tasks = "SELECT id FROM geo_diagnosis_task WHERE project_id = ? OR plan_id IN (" + plans + ")";
-		String condition = switch (table) {
-			case PROJECT -> "id = ?";
-			case PLAN -> "project_id = ?";
-			case QUESTION, PLAN_CHANNEL -> "plan_id IN (" + plans + ")";
-			case TASK -> "project_id = ? OR plan_id IN (" + plans + ")";
-			case RESULT, REPORT -> "task_id IN (" + tasks + ")";
-			case ANALYSIS -> "report_id IN (SELECT id FROM geo_diagnosis_report WHERE task_id IN (" + tasks + "))";
-		};
-		Object[] parameters = switch (table) {
-			case TASK, RESULT, REPORT, ANALYSIS -> new Object[]{projectId, projectId};
-			default -> new Object[]{projectId};
-		};
-		// 将项目 ID 作为绑定值执行，只读取迁移白名单字段
-		return readRows("SELECT " + String.join(",", table.columns) + " FROM " + table.table
-				+ " WHERE " + condition + " ORDER BY id", parameters);
+		// 1. 按表确定固定的项目归属条件，不接受请求传入表名或筛选表达式
+		String condition = buildProjectCondition(table);
+		Object[] parameters = buildProjectParameters(table, projectId);
+
+		// 2. 将项目 ID 作为绑定值执行，只读取迁移白名单字段；不写 ORDER BY，单行超过排序缓冲时数据库会拒绝排序
+		ArrayNode rows = readRows("SELECT " + String.join(",", table.columns) + " FROM " + table.table
+				+ " WHERE " + condition, parameters);
+
+		// 3. 在程序内按来源 ID 升序排列，导出文件顺序与原先数据库排序一致
+		return sortRowsById(rows);
 	}
 
 	/**
@@ -74,24 +91,32 @@ public class ProjectInfoImportExportDao {
 	}
 
 	/**
-	 * 在导入事务中锁住实际引用的渠道，避免校验后被删除或改码；不读取认证字段。
+	 * 借渠道表的自增序列取一个新 ID，随即删除临时行，渠道表不留下记录；在调用者的导入事务中执行。
+	 * <p>取到的 ID 不对应任何渠道；MySQL 8 起自增值持久化，删除后也不会再分给以后新建的渠道。导入的历史数据只用它区分不同模型。</p>
 	 *
-	 * @param codes 文件引用的全部编码
-	 * @return 匹配的渠道 ID 与编码
+	 * @return 新取得的渠道 ID
 	 */
-	public Map<Long, String> lockChannelCodes(Set<String> codes) {
-		// 没有渠道引用的基础项目不需要访问或锁定渠道表
-		if (codes.isEmpty()) {
-			return Map.of();
+	public long reserveChannelId() {
+		// 1. 插入只为取号的临时行：编码随机，避免与已有编码冲突；停用、无地址、无密钥
+		String code = "import-reserved-" + UUID.randomUUID();
+		GeneratedKeyHolder key = new GeneratedKeyHolder();
+		jdbcTemplate.update(connection -> {
+			var statement = connection.prepareStatement("INSERT INTO geo_llm_channel"
+					+ " (channel_code, channel_name, provider_code, strategy_bean_name, enabled) VALUES (?, ?, ?, ?, FALSE)", new String[]{"id"});
+			statement.setString(1, code);
+			statement.setString(2, code);
+			statement.setString(3, "IMPORT");
+			statement.setString(4, "none");
+			return statement;
+		}, key);
+		// 2. 取不到生成的 ID 时中止整次导入，不能编造标识
+		if (key.getKey() == null) {
+			throw new IllegalStateException("导入未取得渠道标识");
 		}
-		String placeholders = codes.stream().map(code -> "?").collect(Collectors.joining(","));
-		Map<Long, String> channels = new LinkedHashMap<>();
-		// 固定顺序加锁，锁的释放跟随调用者事务提交或回滚
-		jdbcTemplate.query("SELECT id, channel_code FROM geo_llm_channel WHERE channel_code IN (" + placeholders
-				+ ") ORDER BY id FOR UPDATE", (RowCallbackHandler) result -> {
-			channels.put(result.getLong("id"), result.getString("channel_code"));
-		}, codes.toArray());
-		return channels;
+		// 3. 立即删除临时行，只留下取得的 ID
+		long id = key.getKey().longValue();
+		jdbcTemplate.update("DELETE FROM geo_llm_channel WHERE id = ?", id);
+		return id;
 	}
 
 	/**
@@ -134,6 +159,39 @@ public class ProjectInfoImportExportDao {
 	}
 
 	/**
+	 * 给出某张迁移表属于来源项目的筛选条件；任务同时按所属方案和历史项目归属匹配。
+	 *
+	 * @param table 固定迁移表
+	 * @return WHERE 条件，占位符全部绑定来源项目 ID
+	 */
+	private static String buildProjectCondition(ProjectInfoImportExportTable table) {
+		String plans = "SELECT id FROM geo_diagnosis_plan WHERE project_id = ?";
+		String tasks = "SELECT id FROM geo_diagnosis_task WHERE project_id = ? OR plan_id IN (" + plans + ")";
+		return switch (table) {
+			case PROJECT -> "id = ?";
+			case PLAN -> "project_id = ?";
+			case QUESTION, PLAN_CHANNEL -> "plan_id IN (" + plans + ")";
+			case TASK -> "project_id = ? OR plan_id IN (" + plans + ")";
+			case RESULT, REPORT -> "task_id IN (" + tasks + ")";
+			case ANALYSIS -> "report_id IN (SELECT id FROM geo_diagnosis_report WHERE task_id IN (" + tasks + "))";
+		};
+	}
+
+	/**
+	 * 按筛选条件中的占位符个数给出绑定值，与 {@link #buildProjectCondition} 一一对应。
+	 *
+	 * @param table     固定迁移表
+	 * @param projectId 来源项目 ID
+	 * @return 每个占位符对应的来源项目 ID
+	 */
+	private static Object[] buildProjectParameters(ProjectInfoImportExportTable table, long projectId) {
+		return switch (table) {
+			case TASK, RESULT, REPORT, ANALYSIS -> new Object[]{projectId, projectId};
+			default -> new Object[]{projectId};
+		};
+	}
+
+	/**
 	 * 执行内部固定查询，时间转换为不依赖 JVM 时区的本地日期时间。
 	 *
 	 * @param sql        内部白名单生成的 SQL
@@ -159,6 +217,19 @@ public class ProjectInfoImportExportDao {
 			}
 		}, parameters);
 		return rows;
+	}
+
+	/**
+	 * 按来源 ID 升序重排导出行，代替 SQL 排序，使导出文件的行顺序保持稳定。
+	 *
+	 * @param rows 数据库返回的行，每行都含白名单字段 id
+	 * @return 按 id 升序排列的新数组
+	 */
+	private static ArrayNode sortRowsById(ArrayNode rows) {
+		List<JsonNode> sorted = new ArrayList<>(rows.size());
+		rows.forEach(sorted::add);
+		sorted.sort(Comparator.comparingLong(row -> row.path("id").asLong()));
+		return JsonNodeFactory.instance.arrayNode().addAll(sorted);
 	}
 
 	/**

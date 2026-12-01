@@ -1,4 +1,4 @@
-/* 配色选择（临时）：8 套候选配色，每套有浅色、深色两个版本，供用户在真实页面上点选比较（入口是顶栏右侧的「配色」按钮）。
+/* 配色选择（临时）：9 套候选配色（8 套取自用户给的参考图，「船亿」取自 Logo），每套有浅色、深色两个版本，供用户在真实页面上点选比较（入口是顶栏右侧的「配色」按钮）。
    选定以后，把选中的那一组值并进 styles.css，本文件和 shared/theme-preview.js 一起删除；用户要留作正式功能时再另行整理。
    默认配色不受影响：只有 shared/theme-preview.js 给 <html> 写上 data-theme 才会用到这里的配色规则。
    变量名沿用 styles.css 里的 --navy-*、--gold：这里只换值、不改名，所以“navy”装的可能是棕色或灰色。
@@ -6,6 +6,120 @@
    算的时候逐组核对过文字与背景的对比度；想改某一套，直接改它的变量块即可。 */
 
 /* 一、各配色的变量 */
+/* 船亿 · 浅色：取自 Logo 的藏青（#0d2151）和白色（2026-12-01 用户要求按 Logo 加一套配色）。Logo 只有藏青和白两色，
+   所以侧栏、按钮、标题用 Logo 的藏青，深色底上的品牌字样和选中标记用白色，浅底上的细线和标记用同一色相的亮蓝 */
+:root[data-theme="chuanyi"] {
+    --navy-900: #08163a;
+    --navy-800: #0d2151;
+    --navy-700: #1a3270;
+    --navy-600: #2a4a92;
+    --gold: #3f74d9;
+    --gold-line: rgba(63, 116, 217, .35);
+    --accent-on-dark: #ffffff;
+    --accent-on-band: #a9c1f2;
+    --page: #f4f6fa;
+    --surface: #ffffff;
+    --surface-soft: #f9fafc;
+    --surface-sunken: #e8ecf3;
+    --line: #dfe4ec;
+    --line-strong: #c3cbd8;
+    --text: #0f1a33;
+    --text-soft: #4a5468;
+    --text-mute: #5e6779;
+    --on-navy: #ccd5e6;
+    --on-navy-mute: #a8b5cf;
+    --info: #2a4a92;
+    --info-bg: #e8eef9;
+    --neutral-bg: #e6e9ef;
+    --chart-target: #0d2151;
+    --chart-muted: #cfd6e2;
+    --shadow-card: 0 1px 2px rgba(13, 33, 81, .05);
+    --shadow-dialog: 0 24px 64px rgba(8, 22, 58, .28);
+    --shadow-popover: 0 8px 24px rgba(8, 22, 58, .14);
+    --backdrop: rgba(8, 22, 58, .55);
+    --focus-outline: 2px solid rgba(42, 74, 146, .35);
+}
+/* 船亿 · 深色 */
+@media screen {
+    :root[data-theme="chuanyi-dark"] {
+        color-scheme: dark;
+        --navy-900: #08163a;
+        --navy-800: #f5f6f9;
+        --navy-700: #d6dbe5;
+        --navy-600: #9db8ee;
+        --gold: #7ea2ec;
+        --gold-line: rgba(126, 162, 236, .35);
+        --accent-on-dark: #ffffff;
+        --accent-on-band: #a9c1f2;
+        --page: #0b1530;
+        --surface: #142350;
+        --surface-soft: #1a2a5a;
+        --surface-sunken: #0f1a3c;
+        --line: #2a3a66;
+        --line-strong: #43527d;
+        --text: #e9edf5;
+        --text-soft: #b7c0d4;
+        --text-mute: #9aa5bd;
+        --on-navy: #ccd5e6;
+        --on-navy-mute: #a8b5cf;
+        --success: #6fd3a0;
+        --success-bg: rgba(111, 211, 160, .14);
+        --danger: #ff938b;
+        --danger-bg: rgba(255, 147, 139, .14);
+        --warning: #f2b46a;
+        --warning-bg: rgba(242, 180, 106, .14);
+        --info: #9db8ee;
+        --info-bg: rgba(157, 184, 238, .14);
+        --neutral-bg: rgba(255, 255, 255, .08);
+        --rise: #ff938b;
+        --fall: #6fd3a0;
+        --chart-target: #8fb0f0;
+        --chart-muted: #43527d;
+        --shadow-card: none;
+        --shadow-dialog: 0 24px 64px rgba(0, 0, 0, .50);
+        --shadow-popover: 0 8px 24px rgba(0, 0, 0, .40);
+        --backdrop: rgba(0, 0, 0, .62);
+        --focus-outline: 2px solid rgba(126, 162, 236, .50);
+        --dark-sidebar: #071230;
+        --dark-band: #1a3270;
+        --button-bg: #7ea2ec;
+        --button-text: #071230;
+        --button-hover: #6b91e0;
+    }
+}
+@media print {
+    :root[data-theme="chuanyi-dark"] {
+        --navy-900: #08163a;
+        --navy-800: #0d2151;
+        --navy-700: #1a3270;
+        --navy-600: #2a4a92;
+        --gold: #3f74d9;
+        --gold-line: rgba(63, 116, 217, .35);
+        --accent-on-dark: #ffffff;
+        --accent-on-band: #a9c1f2;
+        --page: #f4f6fa;
+        --surface: #ffffff;
+        --surface-soft: #f9fafc;
+        --surface-sunken: #e8ecf3;
+        --line: #dfe4ec;
+        --line-strong: #c3cbd8;
+        --text: #0f1a33;
+        --text-soft: #4a5468;
+        --text-mute: #5e6779;
+        --on-navy: #ccd5e6;
+        --on-navy-mute: #a8b5cf;
+        --info: #2a4a92;
+        --info-bg: #e8eef9;
+        --neutral-bg: #e6e9ef;
+        --chart-target: #0d2151;
+        --chart-muted: #cfd6e2;
+        --shadow-card: 0 1px 2px rgba(13, 33, 81, .05);
+        --shadow-dialog: 0 24px 64px rgba(8, 22, 58, .28);
+        --shadow-popover: 0 8px 24px rgba(8, 22, 58, .14);
+        --backdrop: rgba(8, 22, 58, .55);
+        --focus-outline: 2px solid rgba(42, 74, 146, .35);
+    }
+}
 /* 古铜金 · 浅色 */
 :root[data-theme="bronze"] {
     --navy-900: #2a2123;
@@ -915,6 +1029,7 @@
    有的配色里亮色只适合在浅底上画线（比如紫色写在深灰底上看不清），所以深底上的品牌字样、选中标记用 --accent-on-dark，
    报告抬头上的小字用 --accent-on-band */
 :root[data-theme] .brand-wordmark { background: var(--accent-on-dark); }
+:root[data-theme] .brand-text { color: var(--accent-on-dark); }
 :root[data-theme] .navigation-group.active > .navigation-group-label .navigation-icon { background: var(--accent-on-dark); }
 :root[data-theme] .navigation-item.active { border-left-color: var(--accent-on-dark); }
 :root[data-theme] .navigation-group-label:focus-visible, :root[data-theme] .navigation-item:focus-visible { outline-color: var(--accent-on-dark); }

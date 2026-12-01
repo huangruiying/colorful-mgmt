@@ -43,7 +43,7 @@ import java.util.concurrent.locks.ReentrantLock;
  * - 管理百家号登录（浏览器登录管理）
  *
  * 说明：百家号编辑器类名混淆，标题用 data-testid 定位，正文在 UEditor 的 iframe 内（见 findUEditorFrame）。
- * 选择器依据真实已登录会话探索获得（见 .doc/平台发文入口与选择器.md），
+ * 选择器依据真实已登录会话探索获得（见 .doc/项目迭代/平台发文入口与选择器.md），
  * 但“存草稿后草稿 URL 是否带 id、能否按 URL 回读同一篇草稿”尚未经真实提交联调，
  * 相关步骤标注“待真实联调”；取不到草稿 ID 时返回空，是否落库以草稿箱核对为准。
  * </pre>

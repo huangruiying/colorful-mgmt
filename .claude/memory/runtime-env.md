@@ -6,7 +6,7 @@
 
 - Java/Maven 约束查 `pom.xml`；服务与数据源查 `src/main/resources/application.yml`；IDE 配置在 `.idea/`，可能未入版本控制。
 - 本机服务端口配置为 8010，地址通常为 `http://127.0.0.1:8010`，是否启动查进程与端口。
-- 新库结构 `src/main/resources/db/mysql/001_init.sql`；迁移与服务器执行步骤在 `.doc/<分支>/`。
+- 新库结构 `src/main/resources/db/mysql/001_init.sql`；迁移与服务器执行步骤在 `.doc/项目迭代/<分支>/`。
 - 部署查 `deploy/docker-compose.yaml`、`deploy/upload-code-to-server.sh` 和 `deploy/rebuild.sh`。仓库名为 colorful-mgmt，但当前 REMOTE_DIR 仍为 `/root/colorful-geo-mgmt`，Compose 名称和库名仍含 geo。
 - 前端单测命令：`node --test src/test/js/*.cjs`；Java 定向测试可用 `-Dtest='A,B' -Dsurefire.failIfNoSpecifiedTests=false`，前提是核对实际 Maven/JDK。
 

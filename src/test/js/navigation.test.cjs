@@ -44,11 +44,12 @@ test("重复渲染不累积菜单，品牌首页和图标可访问性统一", ()
     const all = nav.nodes(nav.sidebar);
     assert.equal(all.filter(node => node.tag === "nav").length, 1);
     assert.equal(nav.sidebar.children[0].href.split("?")[0], "./contents.html");
-    const decorations = all.filter(node => ["brand-wordmark", "navigation-icon", "navigation-caret"].includes(node.className));
+    const decorations = all.filter(node => ["brand-logo", "navigation-icon", "navigation-caret"].includes(node.className));
     for (const node of decorations) {
         assert.equal(node.attributes["aria-hidden"], "true");
     }
-    // 品牌字样是图形，读屏读不到，品牌名要写在链接的名称里
-    assert.equal(decorations.filter(node => node.className === "brand-wordmark").length, 1);
-    assert.equal(nav.sidebar.children[0].attributes["aria-label"], "船亿汇 内容运营工作台首页");
+    // Logo 是图形，读屏读不到，品牌名要写在链接的名称里；品牌名暂用文字显示
+    assert.equal(decorations.filter(node => node.className === "brand-logo").length, 1);
+    assert.equal(all.find(node => node.className === "brand-text").textContent, "船亿");
+    assert.equal(nav.sidebar.children[0].attributes["aria-label"], "船亿 内容运营工作台首页");
 });

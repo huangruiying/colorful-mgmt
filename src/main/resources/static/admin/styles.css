@@ -81,11 +81,14 @@ a:hover { color: var(--navy-800); }
     background: var(--navy-800);
     color: var(--on-navy);
 }
-/* 品牌区：上面是品牌字样，下面是平台名称。正式 Logo 到位后可以放在字样左侧，或者直接替换字样 */
-.brand { display: flex; flex-direction: column; align-items: flex-start; gap: 9px; margin-bottom: 18px; padding: 2px 12px 22px; border-bottom: 1px solid var(--gold-line); color: inherit; text-decoration: none; }
-/* 品牌字样：金色的毛笔字图形。图形本身和品牌名都在登录后才加载的 components.css 里，本文件登录页也会加载，不写品牌内容 */
-.brand-wordmark { display: block; width: 108px; height: 38px; background: var(--gold); }
-.brand-name { color: var(--on-navy); font-size: var(--text-xs); font-weight: 400; letter-spacing: 3px; white-space: nowrap; }
+/* 品牌区：左边是 Logo，右边上面是品牌字样、下面是平台名称 */
+.brand { display: grid; grid-template-columns: auto auto; justify-content: start; align-items: center; gap: 8px 12px; margin-bottom: 18px; padding: 2px 12px 22px; border-bottom: 1px solid var(--gold-line); color: inherit; text-decoration: none; }
+/* Logo 和品牌字样（金色的毛笔字）都是图形，图形本身和品牌名都在登录后才加载的 components.css 里，本文件登录页也会加载，不写品牌内容 */
+.brand-logo { grid-row: 1 / span 2; display: block; width: 48px; height: 48px; }
+.brand-wordmark { grid-column: 2; display: block; width: 75px; height: 38px; background: var(--gold); }
+/* 品牌名的文字版：用全站的思源黑体写，颜色和毛笔字一样（2026-12-01 用户要求先试试，不满意就换回上面的毛笔字图形） */
+.brand-text { grid-column: 2; color: var(--gold); font-size: var(--text-2xl); font-weight: 600; line-height: 1.2; letter-spacing: 4px; white-space: nowrap; }
+.brand-name { grid-column: 2; color: var(--on-navy); font-size: var(--text-xs); font-weight: 400; letter-spacing: 3px; white-space: nowrap; }
 .navigation { display: flex; flex-direction: column; gap: 4px; }
 .navigation-group { display: flex; flex-direction: column; }
 .navigation-group-label {
@@ -219,7 +222,10 @@ tbody tr:hover { background: var(--surface-soft); }
 
 @media (max-width: 900px) {
     .sidebar { width: 200px; flex-basis: 200px; }
-    .brand-name { letter-spacing: 2px; }
+    /* 侧栏变窄，Logo 和平台名称并排放不下，Logo 缩小、字距收紧 */
+    .brand { column-gap: 10px; }
+    .brand-logo { width: 40px; height: 40px; }
+    .brand-name { letter-spacing: 1px; }
     .content { padding: 30px 23px; }
     .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

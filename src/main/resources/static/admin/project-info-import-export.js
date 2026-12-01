@@ -81,10 +81,10 @@
         }
         setBusy(true);
         byId("import-result").hidden = true;
-        showMessage("import-export-status", "正在校验渠道并导入项目，请勿重复提交…");
+        showMessage("import-export-status", "正在导入项目，请勿重复提交…");
         try {
             const response = await AdminHttp.requestJson("/project-info-import-export", {method: "POST", body: await file.text()});
-            const labels = {project: "项目", plans: "方案", questions: "问题", planChannels: "方案渠道", tasks: "任务", results: "诊断结果", reports: "报告", analyses: "回答分析"};
+            const labels = {project: "项目", plans: "方案", questions: "问题", tasks: "任务", results: "诊断结果", reports: "报告", analyses: "回答分析"};
             byId("import-result").textContent = `已导入项目“${response.projectName}”（新项目 ID：${response.projectId}）。` +
                 Object.entries(labels).map(([key, label]) => `${label} ${response.counts[key]} 条`).join("，") + "。";
             byId("import-result").hidden = false;

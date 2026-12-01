@@ -14,8 +14,20 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * 项目导入导出的文件处理：把导出数据生成 JSON 文件，把上传文件解析成 JSON 树，并组装导入结果。
- * <p>负责文件不超过 50 MiB、JSON 语法正确且根节点为对象；事务和 ID 重建交给 {@link ProjectInfoImportExportService}，不直接操作数据库。</p>
+ * <pre>
+ * 项目导入导出的文件处理：把导出数据生成 JSON 文件，把上传文件解析成 JSON 树，并组装导入结果
+ *
+ * 负责：
+ * - 文件不超过 50 MiB、JSON 语法正确且根节点为对象
+ * - 组装导入结果：新项目 ID、名称和各分区实际导入的行数
+ *
+ * 核心入口：
+ * - exportProject(...)：导入导出页点「导出项目」时由控制器调用
+ * - importProject(...)：导入导出页上传文件时由控制器调用
+ *
+ * 不负责：
+ * - 事务、ID 重建和渠道处理（{@link ProjectInfoImportExportService}），本类不直接操作数据库
+ * </pre>
  */
 @Component
 @Slf4j
@@ -45,17 +57,19 @@ public class ProjectInfoImportExportBusiness {
     /**
      * 解析文件并调用事务服务新建项目，提交成功后组装接口响应；不覆盖既有项目。
      * @param bytes 项目 JSON 文件
-     * @return 新项目及各分区实际导入数量
+     * @return 新项目及各分区实际导入数量；方案渠道不导入，不在其中
      */
     public ProjectImportResponse importProject(byte[] bytes) {
         // 1. 文件大小、JSON 语法和根节点属于输入边界，业务规则由领域层继续检查
         ObjectNode archive = parseArchive(bytes);
         // 2. 在领域服务代理内完成完整事务，任何写入失败都不组装成功响应
         long projectId = importExportService.importProject(archive);
-        // 3. 只在应用层构造接口 Response，领域层不依赖接口模型
+        // 3. 只在应用层构造接口 Response，领域层不依赖接口模型；方案渠道分区没有导入，不报数量，免得页面显示成已导入
         Map<String, Integer> counts = new LinkedHashMap<>();
         for (ProjectInfoImportExportTable table : ProjectInfoImportExportTable.values()) {
-            counts.put(table.section, archive.withArray(table.section).size());
+            if (table != ProjectInfoImportExportTable.PLAN_CHANNEL) {
+                counts.put(table.section, archive.withArray(table.section).size());
+            }
         }
         return new ProjectImportResponse(Long.toString(projectId),
                 archive.withArray(ProjectInfoImportExportTable.PROJECT.section).get(0).path("name").asText(), counts);

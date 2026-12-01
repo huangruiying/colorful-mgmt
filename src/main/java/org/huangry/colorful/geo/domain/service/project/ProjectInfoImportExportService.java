@@ -18,9 +18,25 @@ import java.util.stream.Collectors;
 import static org.huangry.colorful.geo.infrastructure.common.enums.ProjectInfoImportExportTable.*;
 
 /**
- * 项目导入导出的主流程：把一个项目及其诊断历史导出为 JSON 树，或把 JSON 树导入为一个新项目。
- * <p>导出在同一数据库快照内读取八张表，并把渠道 ID 换成可移植的渠道编码；导入在一个事务内按依赖顺序写入，重建全部 ID。</p>
- * <p>不调用模型、不覆盖已有项目；文件读写由 {@code ProjectInfoImportExportBusiness} 负责，文件校验由 {@link ProjectInfoImportExportValidator} 负责。</p>
+ * <pre>
+ * 项目导入导出的主流程：把一个项目及其诊断历史导出为 JSON 树，或把 JSON 树导入为一个新项目
+ *
+ * 负责：
+ * - 导出：在同一数据库快照内读取八张表，把渠道 ID 换成渠道编码，清空任务幂等键
+ * - 导入：在一个事务内按依赖顺序写入，重建项目到回答分析的全部 ID
+ *
+ * 核心入口：
+ * - exportProject(...)：应用层导出项目文件时调用
+ * - importProject(...)：应用层导入项目文件时调用
+ *
+ * 约束：
+ * - 导入只当作一份数据：不关联本环境的模型渠道，方案的测试渠道不导入；历史数据里的渠道换成导入时借来的新 ID，只用来区分不同模型
+ * - 不调用模型、不覆盖已有项目
+ *
+ * 不负责：
+ * - 文件大小、JSON 读写和接口响应（ProjectInfoImportExportBusiness）
+ * - 文件结构与字段校验（{@link ProjectInfoImportExportValidator}）
+ * </pre>
  */
 @Service
 public class ProjectInfoImportExportService {
@@ -97,17 +113,19 @@ public class ProjectInfoImportExportService {
     }
 
     /**
-     * 新建一份项目及完整诊断历史；项目一行，其余七表各按文件行数写入，状态保持终态。
-     * 所有写入同一事务，失败全部回滚；问题历史 ID 临时预留后删除，不增加当前方案问题。
-     * 任务幂等键清空，不恢复执行、不调用模型；重复成功导入会另建项目副本。
+     * 新建一份项目及完整诊断历史，当作一份数据导入：项目一行，方案、问题、任务、结果、报告和回答分析各按文件行数写入，状态保持终态。
+     * <p>方案的测试渠道不导入，也不关联本环境已有的渠道；历史数据里的渠道各借一个新 ID，只用来区分不同模型，
+     * 所以导入的报告不能重跑判定、失败的回答不能重试，继续诊断前需在方案中重新选择渠道。</p>
+     * <p>所有写入同一事务，失败全部回滚；问题历史 ID 与渠道 ID 都是临时取号后删除，不增加当前方案问题或渠道。
+     * 任务幂等键清空，不恢复执行、不调用模型；重复成功导入会另建项目副本。</p>
      * @param archive 已解析的项目 JSON
      * @return 新项目 ID；接口响应及文件分区数量由应用层组装
      */
     @Transactional(rollbackFor = Exception.class)
     public long importProject(ObjectNode archive) {
-        // 1. 先校验完整文件并一次性匹配所有渠道，缺失时在任何写入之前拒绝
+        // 1. 先校验完整文件，再为历史数据里的每个渠道编码借一个新 ID，不查本环境的渠道配置
         validator.validateArchive(archive);
-        Map<String, Long> channels = confirmTargetChannels(archive);
+        Map<String, Long> channels = reserveChannelIds(archive);
         Map<ProjectInfoImportExportTable, Map<Long, Long>> ids = new EnumMap<>(ProjectInfoImportExportTable.class);
         Arrays.stream(values()).forEach(table -> ids.put(table, new LinkedHashMap<>()));
         // 2. 依赖顺序插入项目、方案和当前问题，再为快照中已删除的问题预留新的追溯标识
@@ -115,31 +133,30 @@ public class ProjectInfoImportExportService {
             insertArchiveRows(archive, table, ids, channels);
         }
         reserveHistoricalQuestions(archive, ids);
-        // 3. 插入渠道关联、历史任务、结果、报告和回答分析；所有嵌入引用随父行映射
-        for (ProjectInfoImportExportTable table : List.of(PLAN_CHANNEL, TASK, RESULT, REPORT, ANALYSIS)) {
+        // 3. 插入历史任务、结果、报告和回答分析，所有嵌入引用随父行映射；方案渠道分区跳过，渠道选择不导入
+        for (ProjectInfoImportExportTable table : List.of(TASK, RESULT, REPORT, ANALYSIS)) {
             insertArchiveRows(archive, table, ids, channels);
         }
         return ids.get(PROJECT).values().iterator().next();
     }
 
     /**
-     * 收集并精确匹配方案及历史使用的全部渠道；缺失编码一次列出，不新建渠道或更改启用状态。
-     * @param archive 文件对象
-     * @return 编码与目标渠道 ID
+     * 为方案渠道以外各分区里出现的每个渠道编码借一个新 ID，同一编码在整份文件里共用一个。
+     * <p>借来的 ID 不对应任何渠道，也不会再分配给以后新建的渠道，只用来区分不同模型；不读取本环境的渠道配置。</p>
+     * @param archive 已校验的文件
+     * @return 渠道编码与借来的 ID
      */
-    private Map<String, Long> confirmTargetChannels(ObjectNode archive) {
-        // 1. 覆盖方案、任务和报告历史使用的全部编码
+    private Map<String, Long> reserveChannelIds(ObjectNode archive) {
+        // 1. 方案渠道分区不导入，不为它取号；其余分区全部收集，避免漏掉嵌在 JSON 列里的渠道引用而写成空 ID
         Set<String> codes = new TreeSet<>();
-        collectChannelCodes(archive, codes);
-        Map<String, Long> channels = new LinkedHashMap<>();
-        // 2. 仅锁定目标环境的匹配渠道，避免校验后被删除或改码，不读取密钥
-        importExportDao.lockChannelCodes(codes).forEach((id, code) -> channels.put(code, id));
-        // 3. 缺失项一次提示，禁止静默跳过或自动创建渠道
-        Set<String> missing = new TreeSet<>(codes);
-        missing.removeAll(channels.keySet());
-        if (!missing.isEmpty()) {
-            throw new IllegalArgumentException("请先在模型配置中配置以下渠道编码：" + String.join("、", missing));
+        for (ProjectInfoImportExportTable table : values()) {
+            if (table != PLAN_CHANNEL) {
+                collectChannelCodes(archive.withArray(table.section), codes);
+            }
         }
+        // 2. 按编码顺序逐个取号，同一文件多次导入时取号顺序一致
+        Map<String, Long> channels = new LinkedHashMap<>();
+        codes.forEach(code -> channels.put(code, importExportDao.reserveChannelId()));
         return channels;
     }
 
@@ -148,7 +165,7 @@ public class ProjectInfoImportExportService {
      * @param archive 来源文件
      * @param table 当前分区
      * @param ids 各表标识映射
-     * @param channels 目标渠道索引
+     * @param channels 渠道编码与导入时借来的 ID
      */
     private void insertArchiveRows(ObjectNode archive, ProjectInfoImportExportTable table,
                                    Map<ProjectInfoImportExportTable, Map<Long, Long>> ids, Map<String, Long> channels) {
@@ -172,7 +189,7 @@ public class ProjectInfoImportExportService {
      * 只重建声明的表级外键，不接受来源幂等键或目标数据库已有项目 ID。
      * @param row 当前文件行
      * @param ids 各表标识映射
-     * @param channels 目标渠道索引
+     * @param channels 渠道编码与导入时借来的 ID
      */
     private void mapRowForeignKeys(ObjectNode row, Map<ProjectInfoImportExportTable, Map<Long, Long>> ids, Map<String, Long> channels) {
         // 1. 重建项目到回答分析的内部外键，不访问目标环境的既有项目
@@ -181,7 +198,7 @@ public class ProjectInfoImportExportService {
                 row.put(field, requireMappedId(ids, parent, JsonUtils.getPositiveLong(row, field)));
             }
         });
-        // 2. 渠道仅关联目标环境中已配置的相同编码
+        // 2. 渠道编码换成导入时借来的 ID，不关联本环境的渠道
         if (row.has("channel_code")) {
             row.put("channel_id", channels.get(validator.getChannelCode(row, "channel_code")));
             row.remove("channel_code");
@@ -285,9 +302,9 @@ public class ProjectInfoImportExportService {
     }
 
     /**
-     * 收集文件中所有渠道引用，覆盖方案、结果、判定渠道及报告汇总。
-     * @param node 文件树
-     * @param codes 去重后的渠道编码
+     * 收集一段文件数据里的全部渠道引用，覆盖行内渠道编码、渠道快照和报告汇总里的渠道引用。
+     * @param node 文件中的一个分区或其中的值
+     * @param codes 去重后的渠道编码，就地追加
      */
     private void collectChannelCodes(JsonNode node, Set<String> codes) {
         JsonUtils.visitObjects(node, "", (context, object) -> {
@@ -305,18 +322,18 @@ public class ProjectInfoImportExportService {
      * @param node 当前 JSON 值
      * @param context 当前字段名
      * @param ids 各表来源 ID 与新 ID
-     * @param channels 目标渠道编码与 ID
+     * @param channels 渠道编码与导入时借来的 ID
      */
     private void importReferences(JsonNode node, String context, Map<ProjectInfoImportExportTable, Map<Long, Long>> ids,
                                  Map<String, Long> channels) {
         JsonUtils.visitObjects(node, context, (fieldContext, object) -> {
-            // 1. 渠道按编码恢复目标 ID，不把目标环境配置覆盖到历史展示资料
+            // 1. 渠道快照的 id 换成借来的 ID，名称、模型等历史展示资料保持文件原值
             if (object.has("channelCode")) {
                 validator.validateChannelSnapshot(object);
                 object.put("id", channels.get(validator.getChannelCode(object, "channelCode")));
                 return false;
             }
-            // 2. 恢复汇总中的渠道引用字段，与现有报告消费者保持一致
+            // 2. 汇总中的渠道引用恢复成 channelId 字段（取借来的 ID），与现有报告消费者保持一致
             if (object.has("channelRef")) {
                 if (object.get("channelRef").isNull()) {
                     object.putNull("channelId");

@@ -3,8 +3,8 @@
 (() => {
     const {element, button} = window.AdminDom;
     // 品牌名和平台名称只在这里定义。品牌名在侧栏里是毛笔字图形（见 components.css 的 .brand-wordmark），这里的文字给读屏用，
-    // 诊断报告抬头的「出具方」也取它
-    const brandName = "船亿汇";
+    // 诊断报告抬头的「出具方」也取它。原来叫「船亿汇」，2026-12-01 用户要求去掉「汇」
+    const brandName = "船亿";
     const platformName = "内容运营工作台";
     // 分组的 icon 是图标名，图形在 styles.css 的 [data-icon] 规则里；页面项不带图标，当前页面由左侧金线标出
     const groups = [
@@ -67,10 +67,11 @@
 
     /** 渲染当前页面的导航和面包屑；页面标题、正文和业务脚本由原页面保留。 */
     function render(sidebar, currentFile) {
-        // 品牌区：上面是毛笔字的品牌字样，下面是平台名称
+        // 品牌区：左边是 Logo，右边上面是品牌名、下面是平台名称。
+        // 品牌名暂用思源黑体的文字（2026-12-01 用户要求先看看效果）；换回毛笔字时把 element("span", "brand-text", brandName) 改回 decoration("brand-wordmark")
         const brand = pageLink({file:"contents.html"}, "brand");
         brand.setAttribute("aria-label", brandName + " " + platformName + "首页");
-        brand.append(decoration("brand-wordmark"), element("strong", "brand-name", platformName));
+        brand.append(decoration("brand-logo"), element("span", "brand-text", brandName), element("strong", "brand-name", platformName));
         const nav = element("nav", "navigation");
         nav.setAttribute("aria-label", "功能菜单");
         nav.append(...groups.map(group => renderGroup(group, currentFile)));

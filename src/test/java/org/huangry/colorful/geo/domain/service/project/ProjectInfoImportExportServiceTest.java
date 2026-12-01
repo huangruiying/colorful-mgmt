@@ -30,7 +30,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class ProjectInfoImportExportServiceTest {
     private final ProjectInfoImportExportBusiness files = new ProjectInfoImportExportBusiness();
 
-    /** 完整迁移后全部外键、快照与报告证据指向新记录；渠道按编码匹配且凭据不出库。 */
+    /** 完整迁移后全部外键、快照与报告证据指向新记录；渠道换成借来的新 ID，不关联目标环境的同编码渠道，凭据不出库。 */
     @Test
     void shouldRoundTripAllTablesAndRemapSnapshotsWithoutChannelCredentials() throws Exception {
         Fixture source = createFixture();
@@ -48,22 +48,27 @@ class ProjectInfoImportExportServiceTest {
         ProjectImportResponse imported = target.business.importProject(exported);
         long projectId = Long.parseLong(imported.projectId());
         assertEquals(1, imported.counts().get("analyses"));
+        assertFalse(imported.counts().containsKey(PLAN_CHANNEL.section));
         assertEquals(projectId, target.jdbc.queryForObject("SELECT project_id FROM geo_diagnosis_task", Long.class));
-        assertEquals(700, target.jdbc.queryForObject("SELECT channel_id FROM geo_diagnosis_task_result", Long.class));
+        // 目标环境有同编码渠道（ID 700）也不关联，回答、快照和报告证据统一使用借来的 ID
+        long channelId = target.jdbc.queryForObject("SELECT channel_id FROM geo_diagnosis_task_result", Long.class);
+        assertNotEquals(700, channelId);
         assertNull(target.jdbc.queryForObject("SELECT request_id FROM geo_diagnosis_task", String.class));
         long resultId = target.jdbc.queryForObject("SELECT id FROM geo_diagnosis_task_result", Long.class);
         assertEquals(resultId, target.jdbc.queryForObject("SELECT task_result_id FROM geo_diagnosis_report_result_analysis", Long.class));
         JsonNode snapshot = parseStored(target, "geo_diagnosis_task", "plan_snapshot");
         assertEquals(projectId, snapshot.path("project").path("id").asLong());
-        assertEquals(700, snapshot.path("channels").get(0).path("id").asLong());
+        assertEquals(channelId, snapshot.path("channels").get(0).path("id").asLong());
         JsonNode summary = parseStored(target, "geo_diagnosis_report", "summary");
         assertEquals(resultId, summary.path("evidence").get(0).path("resultId").asLong());
-        assertEquals(700, summary.path("evidence").get(0).path("channelId").asLong());
+        assertEquals(channelId, summary.path("evidence").get(0).path("channelId").asLong());
         assertTrue(summary.path("issues").get(0).path("channelId").isNull());
         assertEquals("P1", summary.path("issues").get(0).path("id").asText());
+        // 方案渠道不导入，其余七张表各一行；借号的临时渠道行已删除，渠道表只剩原有的一条
         for (ProjectInfoImportExportTable table : values()) {
-            assertEquals(1, target.jdbc.queryForObject("SELECT COUNT(*) FROM " + table.table, Integer.class), table.section);
+            assertEquals(table == PLAN_CHANNEL ? 0 : 1, target.jdbc.queryForObject("SELECT COUNT(*) FROM " + table.table, Integer.class), table.section);
         }
+        assertEquals(1, target.jdbc.queryForObject("SELECT COUNT(*) FROM geo_llm_channel", Integer.class));
         assertEquals("FAILED", target.jdbc.queryForObject("SELECT status FROM geo_diagnosis_task", String.class));
         assertEquals("SUCCEEDED", target.jdbc.queryForObject("SELECT status FROM geo_diagnosis_report", String.class));
         // 再次导出导入后的项目也必须满足文件契约，重复导入会生成第二份项目
@@ -120,19 +125,30 @@ class ProjectInfoImportExportServiceTest {
         assertEquals(questionId, parseStored(target, "geo_diagnosis_task_result", "question_snapshot").path("id").asLong());
     }
 
-    /** 缺失渠道应一次提示全部编码，并且不留下任何项目数据。 */
+    /** 目标环境一个渠道都没有时照常导入：不同渠道各借一个不同的 ID，名称等展示资料保留，方案渠道不导入，渠道表不新增记录。 */
     @Test
-    void shouldRejectMissingChannelsBeforeWriting() throws Exception {
+    void shouldImportWithoutAnyTargetChannel() throws Exception {
+        // 1. 来源文件的回答用渠道 TEST，报告判定改用另一个渠道 JUDGE；目标环境清空渠道表
         Fixture source = createFixture();
         seedProject(source, true);
         ObjectNode archive = files.parseArchive(source.business.exportProject(10));
-        ((ObjectNode) archive.withArray(PLAN_CHANNEL.section).get(0)).put("channel_code", "MISSING_A");
-        ((ObjectNode) archive.withArray(REPORT.section).get(0).get("judge_channel_snapshot")).put("channelCode", "MISSING_B");
+        ((ObjectNode) archive.withArray(REPORT.section).get(0).get("judge_channel_snapshot")).put("channelCode", "JUDGE");
         Fixture target = createFixture();
-        IllegalArgumentException error = assertThrows(IllegalArgumentException.class, () -> target.business.importProject(JsonUtils.toPrettyBytes(archive)));
-        assertTrue(error.getMessage().contains("MISSING_A"));
-        assertTrue(error.getMessage().contains("MISSING_B"));
-        assertEquals(0, target.jdbc.queryForObject("SELECT COUNT(*) FROM geo_project_info", Integer.class));
+        target.jdbc.update("DELETE FROM geo_llm_channel");
+
+        // 2. 导入整份文件
+        ProjectImportResponse imported = target.business.importProject(JsonUtils.toPrettyBytes(archive));
+
+        // 3. 两个渠道的 ID 互不相同，展示资料保持文件原值；方案渠道和临时渠道行都不留下
+        long answerChannelId = target.jdbc.queryForObject("SELECT channel_id FROM geo_diagnosis_task_result", Long.class);
+        JsonNode judge = parseStored(target, "geo_diagnosis_report", "judge_channel_snapshot");
+        assertNotEquals(answerChannelId, judge.path("id").asLong());
+        assertEquals("JUDGE", judge.path("channelCode").asText());
+        assertEquals("历史渠道", parseStored(target, "geo_diagnosis_task_result", "channel_snapshot").path("channelName").asText());
+        assertEquals(1, target.jdbc.queryForObject("SELECT COUNT(*) FROM geo_project_info", Integer.class));
+        assertEquals(0, target.jdbc.queryForObject("SELECT COUNT(*) FROM geo_diagnosis_plan_channel", Integer.class));
+        assertEquals(0, target.jdbc.queryForObject("SELECT COUNT(*) FROM geo_llm_channel", Integer.class));
+        assertFalse(imported.counts().containsKey(PLAN_CHANNEL.section));
     }
 
     /** 最后一张表违反字段约束时，前面七张表写入也必须全部回滚。 */
@@ -147,6 +163,7 @@ class ProjectInfoImportExportServiceTest {
         for (ProjectInfoImportExportTable table : values()) {
             assertEquals(0, target.jdbc.queryForObject("SELECT COUNT(*) FROM " + table.table, Integer.class), table.section);
         }
+        assertEquals(1, target.jdbc.queryForObject("SELECT COUNT(*) FROM geo_llm_channel", Integer.class));
     }
 
     /** 待执行及执行中的任务、报告都不能导出，篡改文件也不能绕过导入终态检查。 */
@@ -240,7 +257,7 @@ class ProjectInfoImportExportServiceTest {
         }
     }
 
-    /** 同一渠道在来源环境改过编码时，当前方案与历史任务必须各自匹配原本的编码。 */
+    /** 同一渠道在来源环境改过编码时，导出的当前方案与历史任务各用原本的编码；导入时两个编码都不关联目标环境的同编码渠道。 */
     @Test
     void shouldKeepCurrentAndHistoricalChannelCodesSeparate() throws Exception {
         Fixture source = createFixture();
@@ -252,9 +269,11 @@ class ProjectInfoImportExportServiceTest {
         Fixture target = createFixture();
         target.jdbc.update("INSERT INTO geo_llm_channel (id,channel_code,channel_name,provider_code,strategy_bean_name) VALUES (700,'CURRENT','当前渠道','MOCK','mock')");
         target.business.importProject(JsonUtils.toPrettyBytes(archive));
-        assertEquals(700, target.jdbc.queryForObject("SELECT channel_id FROM geo_diagnosis_plan_channel", Long.class));
-        assertEquals(7, target.jdbc.queryForObject("SELECT channel_id FROM geo_diagnosis_task_result", Long.class));
-        assertEquals(7, parseStored(target, "geo_diagnosis_report", "summary").path("evidence").get(0).path("channelId").asLong());
+        assertEquals(0, target.jdbc.queryForObject("SELECT COUNT(*) FROM geo_diagnosis_plan_channel", Integer.class));
+        long channelId = target.jdbc.queryForObject("SELECT channel_id FROM geo_diagnosis_task_result", Long.class);
+        assertNotEquals(7, channelId);
+        assertNotEquals(700, channelId);
+        assertEquals(channelId, parseStored(target, "geo_diagnosis_report", "summary").path("evidence").get(0).path("channelId").asLong());
     }
 
     /**

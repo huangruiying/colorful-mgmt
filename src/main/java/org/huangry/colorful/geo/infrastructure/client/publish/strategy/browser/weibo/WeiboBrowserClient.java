@@ -48,7 +48,7 @@ import java.util.stream.Collectors;
  *
  * 说明：微博短文用首页发博框，长文走独立“头条文章”编辑器（card.weibo.com），
  * 本项目按文章草稿形态接入头条文章编辑器。正文为 TipTap/ProseMirror。
- * 选择器依据真实已登录会话探索获得（见 .doc/平台发文入口与选择器.md）。
+ * 选择器依据真实已登录会话探索获得（见 .doc/项目迭代/平台发文入口与选择器.md）。
  * </pre>
  */
 @Slf4j
