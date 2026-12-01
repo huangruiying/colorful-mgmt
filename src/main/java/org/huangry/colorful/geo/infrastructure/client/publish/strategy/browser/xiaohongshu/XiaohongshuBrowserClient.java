@@ -43,7 +43,7 @@ import java.util.concurrent.locks.ReentrantLock;
  *
  * 说明：小红书「上传图文」要求配图、无纯文本图文，「写长文」是唯一纯文本形态，
  * 故本项目按写长文接入长文草稿。选择器依据真实已登录会话探索获得
- * （见 .doc/项目迭代/平台发文入口与选择器.md）。真实联调结论：
+ * （见 .doc/项目迭代/内容投放-平台发文入口与选择器-参考.md）。真实联调结论：
  * - 小红书创作后台是纯 SPA，长文草稿没有可寻址的单篇深链：编辑器 URL 不含草稿 id，
  *   页面无 {@code <a href>} 指向草稿，草稿 id 也无法在 headless 下通过接口响应可靠获取。
  *   因此 createDraft 返回的 {@code remoteContentId} 为 null，{@code draftUrl} 指向创作者中心首页
