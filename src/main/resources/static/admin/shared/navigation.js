@@ -6,10 +6,10 @@
     // 诊断报告抬头的「出具方」也取它。原来叫「船亿汇」，2026-12-01 用户要求去掉「汇」
     const brandName = "船亿";
     const platformName = "内容运营工作台";
-    // 分组的 icon 是图标名，图形在 styles.css 的 [data-icon] 规则里；页面项不带图标，当前页面由左侧金线标出
+    // 分组的 icon 是图标名，图形在 styles.css 的 [data-icon] 规则里；页面项不带图标，当前页面由左侧金线标出。
+    // 新建、编辑类表单做成所在列表页上的弹窗，不单独占菜单（2026-12-02 用户要求，项目创建、模型配置因此移除）
     const groups = [
         {title:"项目管理", icon:"project", pages:[
-            {file:"project-create.html", title:"项目创建"},
             {file:"projects.html", title:"项目列表"}
         ]},
         {title:"资产诊断", icon:"diagnosis", pages:[
@@ -24,7 +24,6 @@
         ]},
         {title:"基础配置", icon:"settings", pages:[
             {file:"project-info-import-export.html", title:"数据导入导出"},
-            {file:"model-config.html", title:"模型配置"},
             {file:"models.html", title:"模型列表"},
             {file:"prompt-templates.html", title:"提示词管理"},
             {file:"browser-login.html", title:"浏览器登录管理"}

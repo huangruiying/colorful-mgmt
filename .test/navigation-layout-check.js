@@ -11,7 +11,7 @@ async page => {
         const returnsArray = path.includes("/browser-login/platforms/") || path.endsWith("/strategies") || path === "/prompt-templates";
         return route.fulfill({json:returnsArray ? [] : {items:[], total:0}});
     });
-    const pages = ["projects", "project-create", "models", "model-config", "diagnose", "diagnosis-tasks", "history-report", "contents", "publications", "browser-login", "effect-recovery", "project-info-import-export", "prompt-templates"];
+    const pages = ["projects", "models", "diagnose", "diagnosis-tasks", "history-report", "contents", "publications", "browser-login", "effect-recovery", "project-info-import-export", "prompt-templates"];
     for (const width of [1440, 390]) {
         await page.setViewportSize({width, height:1000});
         for (const name of pages) {
@@ -28,7 +28,12 @@ async page => {
             if (styles) throw new Error("存在隐式CSS导入：" + name);
             checks.push(name + "@" + width);
             if (name === "models" && width === 1440) await page.screenshot({path:"output/playwright/layout4-models-desktop.png", fullPage:true});
-            if (name === "project-create" && width === 390) await page.screenshot({path:"output/playwright/layout4-form-mobile.png", fullPage:true});
+            if (name === "projects" && width === 390) {
+                // 项目创建是列表页上的弹窗，窄屏下截弹窗
+                await page.getByRole("button", {name:"＋ 创建项目", exact:true}).click();
+                await page.screenshot({path:"output/playwright/layout4-form-mobile.png"});
+                await page.keyboard.press("Escape");
+            }
         }
     }
     // 原生details仍可用键盘展开，普通站内链接保持页面导航。

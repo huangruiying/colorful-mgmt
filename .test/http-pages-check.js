@@ -42,32 +42,55 @@ async page => {
     await page.goto(origin + "/admin/projects.html");
     await page.getByRole("cell", {name:project.name, exact:true}).waitFor();
     checks.push("项目列表加载");
-    await page.goto(origin + "/admin/project-create.html");
+    // 创建项目是列表页上的弹窗：没填内容直接关，填了再关要确认，失败留在窗口里，成功关窗并刷新列表
+    await page.getByRole("button", {name:"＋ 创建项目", exact:true}).click();
+    const projectDialog = page.locator("#project-dialog");
+    await projectDialog.waitFor();
+    await page.keyboard.press("Escape");
+    await projectDialog.waitFor({state:"hidden"});
+    await page.getByRole("button", {name:"＋ 创建项目", exact:true}).click();
     for (const [name, value] of Object.entries({name:project.name, websiteUrl:project.websiteUrl, industry:project.industry,
         coreFeatures:"测试功能", targetAudience:"测试用户"})) await page.locator(`[name="${name}"]`).fill(value);
+    page.once("dialog", dialog => dialog.dismiss());
+    await projectDialog.getByRole("button", {name:"取消", exact:true}).click();
+    if (!await projectDialog.isVisible()) throw new Error("填过内容后取消未先确认");
+    checks.push("项目弹窗关闭保护");
     await page.locator("#create-project").click();
     await page.getByText("测试：项目保存失败", {exact:true}).waitFor();
-    if (await page.locator("#create-project").isDisabled()) throw new Error("项目保存失败未恢复按钮");
+    if (await page.locator("#create-project").isDisabled() || !await projectDialog.isVisible()) throw new Error("项目保存失败未恢复按钮或关了窗口");
     checks.push("项目失败原因及按钮恢复");
     await page.locator("#create-project").click();
-    await page.waitForURL("**/projects.html?*created=12");
+    await projectDialog.waitFor({state:"hidden"});
     await page.getByText("项目创建成功，项目 ID：12", {exact:true}).waitFor();
-    checks.push("项目创建成功跳转");
+    // 窗口的 close 事件由浏览器排队派发，可能晚于列表刷新，表单在那时才清空
+    await page.waitForFunction(() => document.getElementById("name").value === "", null, {timeout:2000});
+    checks.push("项目创建成功关窗并提示");
     await page.goto(origin + "/admin/models.html");
     await page.getByRole("cell", {name:model.channelName, exact:true}).waitFor();
     await page.getByRole("button", {name:"停用", exact:true}).click();
     await page.getByRole("button", {name:"启用", exact:true}).waitFor();
     checks.push("模型列表及启停请求");
-    await page.goto(origin + "/admin/model-config.html?id=18");
+    // 编辑模型同样是列表页上的弹窗：带出已保存内容，空密钥保留原值
+    await page.getByRole("button", {name:"编辑", exact:true}).click();
+    const modelDialog = page.locator("#model-dialog");
     await page.getByText("已保存密钥，留空保留；填写新密钥可替换。", {exact:true}).waitFor();
+    if (await page.locator("#model-dialog-title").textContent() !== "编辑模型配置" || !await page.locator("#channelCode").evaluate(input => input.readOnly)) throw new Error("编辑窗口标题或渠道编码只读不正确");
     await page.locator("#save-model").click();
     await page.getByText("测试：模型保存失败", {exact:true}).waitFor();
-    if (await page.locator("#save-model").isDisabled()) throw new Error("模型保存失败未恢复按钮");
+    if (await page.locator("#save-model").isDisabled() || !await modelDialog.isVisible()) throw new Error("模型保存失败未恢复按钮或关了窗口");
     checks.push("模型失败原因、按钮恢复及空密钥保留");
     await page.locator("#save-model").click();
-    await page.waitForURL("**/models.html?*saved=18");
+    await modelDialog.waitFor({state:"hidden"});
     await page.getByText("模型配置已保存，渠道 ID：18", {exact:true}).waitFor();
-    checks.push("模型编辑成功跳转");
+    checks.push("模型编辑成功关窗并提示");
+    // 再点新增：上一轮编辑的内容不能带进来
+    await page.getByRole("button", {name:"＋ 新增模型", exact:true}).click();
+    await page.locator("#save-model:not([disabled])").waitFor();
+    if (await page.locator("#model-dialog-title").textContent() !== "新增模型" || await page.locator("#channelCode").inputValue() !== ""
+        || await page.locator("#channelCode").evaluate(input => input.readOnly)) throw new Error("新增窗口带入了编辑内容");
+    await page.keyboard.press("Escape");
+    await modelDialog.waitFor({state:"hidden"});
+    checks.push("模型新增窗口为空白");
     if (projectSaves !== 2 || modelSaves !== 2 || errors.length) throw new Error(JSON.stringify({projectSaves, modelSaves, errors}));
     await page.unrouteAll({behavior:"wait"});
     return {checks, pageErrors:errors};

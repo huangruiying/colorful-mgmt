@@ -25,6 +25,11 @@
 td .text-button, .diagnosis-page .text-button { min-height: 0; padding: 2px 4px; display: inline-block; border: 0; background: none; color: var(--navy-600); font-size: var(--text-md); }
 td .text-button:hover:not(:disabled), .diagnosis-page .text-button:hover:not(:disabled) { color: var(--navy-800); text-decoration: underline; text-underline-offset: 3px; }
 td > .text-button + .text-button { margin-left: 10px; }
+/* 列表表格不把列挤窄（2026-12-02 用户要求）：带 nowrap-table 的表格，表头和各列默认不换行，长文本列由各页按列号放开换行并给最小宽度；
+   放不下时在外层 .table-scroll 里横向滚动 */
+.nowrap-table th, .nowrap-table td { white-space: nowrap; }
+/* 跨整行的提示（暂无数据、加载失败的原因）照常换行，不把表格撑宽 */
+.nowrap-table td[colspan] { white-space: normal; }
 .row-actions { display: flex; gap: 12px; white-space: nowrap; }
 .list-actions { display: flex; align-items: center; gap: 12px; }
 .pagination { display: flex; align-items: center; justify-content: space-between; padding: 12px 24px; border-top: 1px solid var(--line); color: var(--text-mute); font-size: var(--text-sm); }

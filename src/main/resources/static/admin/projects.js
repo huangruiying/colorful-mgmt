@@ -1,30 +1,10 @@
 "use strict";
+/** 项目列表页：查询、查看、删除项目，以及在弹窗里创建项目。依赖 shared/http.js、dom.js、format.js、dialog.js。 */
 (() => {
-    const version = "20261027-delete1";
     const request = window.AdminHttp.requestJson;
     const error = document.getElementById("project-error");
     const showError = message => { error.textContent = message; error.hidden = !message; };
-    const form = document.getElementById("project-form");
-    if (form) {
-        form.addEventListener("submit", async event => {
-            event.preventDefault();
-            const button = document.getElementById("create-project");
-            if (button.disabled) return;
-            showError(""); button.disabled = true; button.textContent = "正在创建…";
-            const project = Object.fromEntries(new FormData(form));
-            for (const field of ["aliases", "competitors", "keywords"]) {
-                project[field] = project[field].split(/\r?\n/).map(value => value.trim()).filter(Boolean);
-            }
-            try {
-                const saved = await request("/projects", {method: "POST", body: JSON.stringify(project)});
-                location.href = `./projects.html?v=${version}&created=${saved.id}`;
-            } catch (failure) {
-                showError(failure.message); button.disabled = false; button.textContent = "创建项目";
-            }
-        });
-        return;
-    }
-    const {element, button} = window.AdminDom;
+    const {element, button, showMessage} = window.AdminDom;
     const time = window.AdminFormat.dateTime;
     let page = 0, keyword = "", loading = false;
     const rows = document.getElementById("project-rows");
@@ -96,9 +76,53 @@
     previous.addEventListener("click", () => { if (!loading && page > 0) { page--; loadProjects(); } });
     next.addEventListener("click", () => { if (!loading) { page++; loadProjects(); } });
     document.getElementById("close-detail").addEventListener("click", () => { detail.hidden = true; });
-    const created = new URLSearchParams(location.search).get("created");
-    if (/^\d+$/.test(created || "")) {
-        const notice = document.getElementById("project-success"); notice.textContent = `项目创建成功，项目 ID：${created}`; notice.hidden = false;
+
+    // 创建项目弹窗：原来是单独的「项目创建」页面，2026-12-02 用户要求改成列表页上的弹窗，不再单独占菜单
+    const dialog = document.getElementById("project-dialog");
+    const form = document.getElementById("project-form");
+    const submit = document.getElementById("create-project");
+    let creating = false;
+    const guard = window.AdminDialogs.guardForm(form, () => creating);
+
+    /** 打开空白的创建窗口，记下此时的内容，关闭前据此判断有没有填过。 */
+    function openCreateDialog() {
+        guard.remember();
+        dialog.showModal();
+        form.elements.name.focus();
     }
+
+    /** 提交创建：成功后关窗，清空查询条件回到第一页刷新，并提示新项目的 ID；失败时在窗口里提示原因，已填内容保留。 */
+    async function createProject(event) {
+        event.preventDefault();
+        if (creating) return;
+        creating = true; submit.disabled = true; submit.textContent = "正在创建…"; showMessage("project-form-error");
+        try {
+            const saved = await request("/projects", {method: "POST", body: JSON.stringify(readProject())});
+            creating = false;
+            dialog.close();
+            keyword = ""; page = 0; document.getElementById("keyword").value = "";
+            await loadProjects();
+            const notice = document.getElementById("project-success");
+            notice.textContent = `项目创建成功，项目 ID：${saved.id}`; notice.hidden = false;
+        } catch (failure) { showMessage("project-form-error", failure.message); }
+        finally { creating = false; submit.disabled = false; submit.textContent = "创建项目"; }
+    }
+
+    /** 读出表单内容；别名、竞品、关键词按行拆成列表，去掉空行。 */
+    function readProject() {
+        const project = Object.fromEntries(new FormData(form));
+        for (const field of ["aliases", "competitors", "keywords"]) {
+            project[field] = project[field].split(/\r?\n/).map(value => value.trim()).filter(Boolean);
+        }
+        return project;
+    }
+
+    document.getElementById("open-project-dialog").addEventListener("click", openCreateDialog);
+    form.addEventListener("submit", createProject);
+    // ×、取消、ESC、点窗口外面都走同一个判断：保存中不关，填过内容先确认；关掉即丢弃填写内容
+    for (const closer of dialog.querySelectorAll("[data-close-dialog]")) {
+        closer.addEventListener("click", () => { if (guard.canClose()) dialog.close(); });
+    }
+    window.AdminDialogs.bind([dialog], {canClose: guard.canClose, onClose: () => { form.reset(); showMessage("project-form-error"); }});
     loadProjects();
 })();

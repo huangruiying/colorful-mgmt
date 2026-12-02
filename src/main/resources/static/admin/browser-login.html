@@ -8,12 +8,12 @@
     <link rel="stylesheet" href="./styles/theme-preview.css?v=20261130-theme2">
     <script src="./shared/theme-preview.js?v=20261201-theme3"></script>
     <script src="./shared/dom.js?v=20261201-dom1"></script>
-    <link rel="stylesheet" href="./styles/components.css?v=20261130-font1">
-    <link rel="stylesheet" href="./browser-login.css?v=20261126-navy5">
+    <link rel="stylesheet" href="./styles/components.css?v=20261202-table2">
+    <link rel="stylesheet" href="./browser-login.css?v=20261202-table2">
     <script src="./shared/http.js?v=20261029-failure1" defer></script>
     <script src="./shared/format.js?v=20261201-time1" defer></script>
     <script src="./browser-login.js?v=20261201-refactor1" defer></script>
-    <script src="./shared/navigation.js?v=20261201-dom1" defer></script>
+    <script src="./shared/navigation.js?v=20261202-dialog1" defer></script>
     <script src="./shared/browser-takeover.js?v=20261201-dom1" defer></script>
 </head>
 <body>
@@ -48,7 +48,7 @@
             </div>
             <section class="list-panel browser-list-panel"><div class="panel-heading"><div><h2>平台列表</h2>
                 <p>状态来自独立浏览器登录记录；“状态未知”不代表未登录。</p></div></div>
-                <div class="table-scroll"><table><thead><tr><th>平台</th><th>接入状态</th><th>登录状态</th><th>账号</th><th>最近检测</th><th>操作</th></tr></thead>
+                <div class="table-scroll"><table class="platform-table nowrap-table"><thead><tr><th>平台</th><th>接入状态</th><th>登录状态</th><th>账号</th><th>最近检测</th><th>操作</th></tr></thead>
                     <tbody id="platform-rows"><tr><td colspan="6">正在加载平台状态</td></tr></tbody></table></div>
             </section>
             <dialog id="login-task" class="login-dialog" aria-labelledby="login-title">

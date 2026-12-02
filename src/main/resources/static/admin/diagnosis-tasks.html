@@ -9,11 +9,11 @@
     <link rel="stylesheet" href="./styles/theme-preview.css?v=20261130-theme2">
     <script src="./shared/theme-preview.js?v=20261201-theme3"></script>
     <script src="./shared/dom.js?v=20261201-dom1"></script>
-    <link rel="stylesheet" href="./styles/components.css?v=20261130-font1">
-    <link rel="stylesheet" href="./styles/diagnosis.css?v=20261126-navy1">
-    <link rel="stylesheet" href="./diagnosis-tasks.css?v=20261126-navy5">
+    <link rel="stylesheet" href="./styles/components.css?v=20261202-table2">
+    <link rel="stylesheet" href="./styles/diagnosis.css?v=20261202-table2">
+    <link rel="stylesheet" href="./diagnosis-tasks.css?v=20261202-table2">
     <link rel="stylesheet" href="./markdown-view.css?v=20261126-navy2">
-    <script src="./shared/navigation.js?v=20261201-dom1" defer></script>
+    <script src="./shared/navigation.js?v=20261202-dialog1" defer></script>
     <script src="./shared/browser-takeover.js?v=20261201-dom1" defer></script>
 </head>
 <body class="diagnosis-page">
@@ -38,7 +38,7 @@
                     <button class="refresh-button">查询</button>
                 </form></div>
                 <div class="table-scroll">
-                    <table>
+                    <table class="task-table nowrap-table">
                         <thead><tr><th scope="col">任务</th><th scope="col">方案 / 项目</th><th scope="col">状态</th><th scope="col">进度</th><th scope="col">成功 / 失败</th><th scope="col">创建时间</th><th scope="col">操作</th></tr></thead>
                         <tbody id="task-list"></tbody>
                     </table>
@@ -72,7 +72,7 @@
             <select id="result-status" aria-label="筛选诊断结果状态"><option value="">全部状态</option><option value="PENDING">待执行</option><option value="RUNNING">执行中</option><option value="SUCCEEDED">成功</option><option value="FAILED">失败</option></select>
             <button class="refresh-button">查询</button>
         </form></div>
-        <div class="table-scroll"><table class="result-table"><thead><tr><th scope="col">问题</th><th scope="col">渠道 / 次数</th><th scope="col">状态</th><th scope="col">耗时</th><th scope="col">操作</th></tr></thead><tbody id="result-list"></tbody></table></div>
+        <div class="table-scroll"><table class="result-table nowrap-table"><thead><tr><th scope="col">问题</th><th scope="col">渠道 / 次数</th><th scope="col">状态</th><th scope="col">耗时</th><th scope="col">操作</th></tr></thead><tbody id="result-list"></tbody></table></div>
         <div class="task-pagination"><button type="button" class="refresh-button" id="result-previous">上一页</button><span id="result-page-info"></span><button type="button" class="refresh-button" id="result-next">下一页</button></div>
     </div>
 </dialog>
@@ -91,7 +91,7 @@
 <script src="./shared/http.js?v=20261029-failure1" defer></script>
 <script src="./shared/async.js?v=20261017-lifecycle1" defer></script>
 <script src="./shared/pagination.js?v=20261017-lifecycle1" defer></script>
-<script src="./shared/dialog.js?v=20261017-lifecycle1" defer></script>
+<script src="./shared/dialog.js?v=20261202-dialog1" defer></script>
 <script src="./shared/format.js?v=20261201-time1" defer></script>
 <script src="./diagnosis-tasks.js?v=20261201-refactor1" defer></script>
 </body>

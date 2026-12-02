@@ -22,7 +22,10 @@
 .result-heading { justify-content:space-between; margin:20px 0 12px; }
 .result-heading h3 { margin:0; }
 .result-table { min-width:650px; }
-.result-table td:first-child { max-width:450px; white-space:normal; overflow-wrap:anywhere; }
+/* 任务列表与逐次回答（配合 components.css 的 .nowrap-table）：方案 / 项目、问题、渠道 / 次数可换行，但有最小宽度 */
+.task-table td:nth-child(2) { min-width:260px; white-space:normal; overflow-wrap:anywhere; }
+.result-table td:first-child { min-width:240px; max-width:450px; white-space:normal; overflow-wrap:anywhere; }
+.result-table td:nth-child(2) { min-width:180px; white-space:normal; overflow-wrap:anywhere; }
 .answer-body { white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.85; padding:16px 0; }
 #answer-content li { margin:8px 0; overflow-wrap:anywhere; }
 @media(max-width:700px) { .result-heading { align-items:flex-start; flex-direction:column; gap:14px; } .task-channel-progress { grid-template-columns:1fr; } }

@@ -1,4 +1,7 @@
 /* 诊断方案页：方案编辑窗口、基本信息、被测模型、生成候选和问题表格。颜色、字号、圆角引用 styles.css 的设计变量。 */
+/* 方案列表（配合 components.css 的 .nowrap-table）：方案名称、关联项目两列可换行，但有最小宽度 */
+.plan-table td:nth-child(2) { min-width:220px; white-space:normal; overflow-wrap:anywhere; }
+.plan-table td:nth-child(3) { min-width:180px; white-space:normal; overflow-wrap:anywhere; }
 .plan-editor { width:min(1080px, calc(100vw - 48px)); max-height:90vh; margin:auto; padding:0; border:0; border-radius:var(--radius-md); color:var(--text); box-shadow:var(--shadow-dialog); }
 .plan-editor:not([open]) { display:none; }
 .plan-editor[open] { display:flex; flex-direction:column; }

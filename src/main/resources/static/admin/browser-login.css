@@ -13,6 +13,8 @@
 .browser-list-panel th:first-child, .browser-list-panel td:first-child { padding-left: 24px; }
 .browser-list-panel th:last-child, .browser-list-panel td:last-child { padding-right: 24px; }
 .browser-list-panel td button + button { margin-left: 8px; }
+/* 平台列表（配合 components.css 的 .nowrap-table）：平台、账号两列可换行，但有最小宽度 */
+.platform-table td:nth-child(1), .platform-table td:nth-child(4) { min-width: 160px; white-space: normal; overflow-wrap: anywhere; }
 .integration-pending { background: var(--info-bg); color: var(--info); }
 .browser-notice { margin: 0 0 12px; color: var(--text-soft); }
 .scan-preview { margin: 16px 0; }

@@ -9,11 +9,11 @@
     <link rel="stylesheet" href="./styles/theme-preview.css?v=20261130-theme2">
     <script src="./shared/theme-preview.js?v=20261201-theme3"></script>
     <script src="./shared/dom.js?v=20261201-dom1"></script>
-    <link rel="stylesheet" href="./styles/components.css?v=20261130-font1">
-    <link rel="stylesheet" href="./styles/diagnosis.css?v=20261126-navy1">
-    <link rel="stylesheet" href="./diagnosis-reports.css?v=20261201-board1">
+    <link rel="stylesheet" href="./styles/components.css?v=20261202-table2">
+    <link rel="stylesheet" href="./styles/diagnosis.css?v=20261202-table2">
+    <link rel="stylesheet" href="./diagnosis-reports.css?v=20261202-table2">
     <link rel="stylesheet" href="./markdown-view.css?v=20261126-navy2">
-    <script src="./shared/navigation.js?v=20261201-dom1" defer></script>
+    <script src="./shared/navigation.js?v=20261202-dialog1" defer></script>
     <script src="./shared/browser-takeover.js?v=20261201-dom1" defer></script>
 </head>
 <body class="diagnosis-page">
@@ -37,7 +37,7 @@
                     <button class="refresh-button">查询</button>
                 </form></div>
                 <div class="table-scroll">
-                    <table>
+                    <table class="report-table nowrap-table">
                         <thead><tr><th scope="col">报告</th><th scope="col">方案 / 项目</th><th scope="col">状态</th><th scope="col">判定进度</th><th scope="col">创建时间</th><th scope="col">操作</th></tr></thead>
                         <tbody id="report-list"></tbody>
                     </table>
@@ -84,7 +84,7 @@
 <script src="./shared/http.js?v=20261029-failure1" defer></script>
 <script src="./shared/async.js?v=20261017-lifecycle1" defer></script>
 <script src="./shared/pagination.js?v=20261017-lifecycle1" defer></script>
-<script src="./shared/dialog.js?v=20261017-lifecycle1" defer></script>
+<script src="./shared/dialog.js?v=20261202-dialog1" defer></script>
 <script src="./shared/format.js?v=20261201-time1" defer></script>
 <script src="./shared/html-export.js?v=20261130-theme1" defer></script>
 <script src="./diagnosis-report-view.js?v=20261201-tabs1" defer></script>

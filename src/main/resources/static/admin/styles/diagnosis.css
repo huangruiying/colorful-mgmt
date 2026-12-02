@@ -18,6 +18,8 @@
 .task-dialog[open] { display:flex; flex-direction:column; }
 .task-dialog::backdrop { background:var(--backdrop); }
 .task-dialog > .panel-heading { flex-shrink:0; }
+/* 列表区标题不让右边的筛选控件挤成一字一行（方案下拉框会随方案名变宽） */
+.panel-heading > h2 { flex-shrink:0; white-space:nowrap; }
 .task-detail-heading { min-width:0; }
 .task-dialog-body { padding:24px; overflow-y:auto; min-height:0; overscroll-behavior:contain; }
 body.task-dialog-open { overflow:hidden; }

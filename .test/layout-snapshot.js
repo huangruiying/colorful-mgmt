@@ -8,7 +8,7 @@ async page => {
         const array = path.includes("/browser-login/platforms/") || path.endsWith("/strategies");
         return route.fulfill({json:array ? [] : {items:[], total:0}});
     });
-    const pages = ["projects", "project-create", "models", "model-config", "diagnose", "diagnosis-tasks", "history-report", "contents", "publications", "browser-login", "effect-recovery"];
+    const pages = ["projects", "models", "diagnose", "diagnosis-tasks", "history-report", "contents", "publications", "browser-login", "effect-recovery"];
     const results = {};
     for (const width of [1440, 390]) {
         await page.setViewportSize({width, height:1000});

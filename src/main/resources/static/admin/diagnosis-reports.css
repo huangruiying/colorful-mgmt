@@ -1,5 +1,7 @@
 /* 诊断报告的详情窗口、各页签内容和导出网页；颜色、字号、圆角引用 styles.css 的设计变量。
    导出网页会把这里的规则原样带走，装饰图形只能写成内联的 SVG，不能引用外部图片文件。 */
+/* 报告列表（配合 components.css 的 .nowrap-table）：方案 / 项目可换行，但有最小宽度 */
+.report-table td:nth-child(2) { min-width:260px; white-space:normal; overflow-wrap:anywhere; }
 /* 详情窗口：接近全屏、高度固定，切换页签时窗口不跳动；正文区是暖白底，各段内容是白色卡片 */
 .report-detail-dialog { width:min(1320px,calc(100vw - 48px)); height:calc(100vh - 48px); max-height:calc(100vh - 48px); }
 .report-detail-dialog > .task-dialog-body { background:var(--page); }

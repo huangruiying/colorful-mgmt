@@ -15,3 +15,28 @@
 .form-section[hidden] { display: none; }
 .form-grid > .form-field-wide { grid-column: 1 / -1; }
 @media (max-width: 800px) { .form-grid { grid-template-columns: 1fr; } .form-search { flex-wrap: wrap; } .panel-heading { align-items: flex-start; flex-wrap: wrap; } }
+/* 新建、编辑资料的弹窗（项目创建、模型配置）：标题和底部按钮固定，中间的表单单独滚动，长表单不会把按钮挤出屏幕。
+   标题行沿用 components.css 的 .modal-heading、.close-button；不用 .modal，因为它的 label 规则会改掉 .form-field 和勾选框的排法。 */
+.form-dialog { width: min(940px, calc(100vw - 28px)); max-height: min(88vh, 960px); padding: 0; border: 0; border-radius: var(--radius-md); background: var(--surface); color: var(--text); box-shadow: var(--shadow-dialog); }
+.form-dialog[open] { display: flex; flex-direction: column; }
+.form-dialog::backdrop { background: var(--backdrop); }
+.form-dialog > form { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+.form-dialog .modal-heading { flex-shrink: 0; padding: 20px 24px 16px; border-bottom: 1px solid var(--line); }
+.form-dialog-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.form-dialog-section + .form-dialog-section { border-top: 1px solid var(--line); }
+.form-dialog-section > h3 { margin: 20px 24px 0; color: var(--text); font-size: var(--text-lg); font-weight: 600; }
+.form-dialog-section > p { margin: 6px 24px 0; color: var(--text-mute); font-size: var(--text-sm); }
+.form-dialog-section > .form-grid { padding: 16px 24px 22px; }
+.form-dialog-footer { flex-shrink: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 9px; padding: 14px 24px; border-top: 1px solid var(--line); }
+.form-dialog-footer .form-error { flex: 1 1 240px; }
+@media (max-width: 600px) {
+    .form-dialog { width: calc(100vw - 20px); max-height: 94vh; }
+    .form-dialog .modal-heading { padding: 16px 16px 12px; }
+    .form-dialog-section > h3 { margin: 16px 16px 0; }
+    .form-dialog-section > p { margin: 6px 16px 0; }
+    .form-dialog-section > .form-grid { padding: 14px 16px 18px; gap: 16px; }
+    .form-dialog-footer { padding: 12px 16px; }
+}
+/* 项目列表（配合 components.css 的 .nowrap-table）：名称、行业两列可换行，但有最小宽度 */
+.project-table td:nth-child(2) { min-width: 220px; white-space: normal; overflow-wrap: anywhere; }
+.project-table td:nth-child(3) { min-width: 320px; white-space: normal; overflow-wrap: anywhere; }

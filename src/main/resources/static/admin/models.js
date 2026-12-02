@@ -1,83 +1,10 @@
 "use strict";
+/** 模型列表页：查询、启停、删除模型渠道，以及在弹窗里新增和编辑渠道。依赖 shared/http.js、dom.js、async.js、dialog.js。 */
 (() => {
-    const version = "20261017-http1", error = document.getElementById("model-error");
+    const error = document.getElementById("model-error");
     const request = window.AdminHttp.requestJson;
     const showError = message => { error.textContent = message; error.hidden = !message; };
-    const form = document.getElementById("model-form"), rawId = new URLSearchParams(location.search).get("id");
-    if (form) {
-        const button = document.getElementById("save-model");
-        const id = rawId && /^[1-9]\d*$/.test(rawId) ? rawId : null;
-        if (rawId && !id) { showError("渠道 ID 无效"); button.disabled = true; return; }
-        const syncStrategy = () => {
-            const option = form.elements.strategyBeanName.selectedOptions[0];
-            const protocol = option?.dataset.protocolType || "";
-            for (const key of ["baseUrl", "modelName"]) form.elements[key].required = true;
-            // 留空不发送随机性，填写由远端模型校验；仅保留明确不使用参数的策略限制。
-            const searchModel = option?.value === "chatCompletionsApiOpenAiStrategy"
-                && form.elements.modelName.value.trim() === "gpt-5-search-api";
-            const generationParameters = Boolean(protocol) && !searchModel;
-            form.elements.temperature.disabled = !generationParameters;
-            form.elements.temperature.required = false;
-            form.elements.maxTokens.disabled = !generationParameters;
-            form.elements.maxTokens.required = generationParameters;
-            document.getElementById("generation-help").textContent = !generationParameters
-                ? "当前策略或模型不发送这些生成参数，因此不提供编辑。"
-                : "随机性可留空，留空不发送；填写则由模型接口校验。输出上限会随请求发送。"
-                    + (protocol === "OPENAI_RESPONSES" ? "输出上限使用 max_output_tokens，可能包含推理 token。" : "");
-            // 厂商策略提供密钥获取页，通用策略没有固定厂商时隐藏；只接受 https 地址
-            const consoleUrl = option?.dataset.apiKeyConsoleUrl || "";
-            const consoleLink = document.getElementById("api-key-console-link");
-            document.getElementById("api-key-console").hidden = !consoleUrl.startsWith("https://");
-            consoleLink.href = consoleUrl.startsWith("https://") ? consoleUrl : "#";
-            consoleLink.textContent = consoleUrl;
-            document.getElementById("protocol-help").textContent = "策略 Bean：" + (option?.value || "请选择调用策略") + " · 接口协议：" + (protocol || "—")
-                + "。策略决定请求参数，模型和工具权限仍需实际验证。";
-        };
-        form.elements.strategyBeanName.addEventListener("change", syncStrategy);
-        form.elements.modelName.addEventListener("input", syncStrategy);
-        button.disabled = true;
-        Promise.all([request("/llm-channels/strategies"), id ? request("/llm-channels/" + id) : Promise.resolve(null)])
-            .then(([strategies, channel]) => {
-                const select = form.elements.strategyBeanName;
-                select.replaceChildren();
-                for (const strategy of strategies) {
-                    const option = document.createElement("option");
-                    option.value = strategy.beanName; option.textContent = strategy.displayName + " · " + strategy.protocolName;
-                    option.dataset.protocolType = strategy.protocolType;
-                    option.dataset.apiKeyConsoleUrl = strategy.apiKeyConsoleUrl || "";
-                    select.append(option);
-                }
-                select.value = "chatCompletionsApiCommonStrategy";
-                if (!channel) { syncStrategy(); button.disabled = false; return; }
-                document.getElementById("model-heading").textContent = "编辑模型配置";
-                for (const element of form.elements) {
-                    if (!element.name || !(element.name in channel)) continue;
-                    if (element.type === "checkbox") element.checked = Boolean(channel[element.name]);
-                    else element.value = channel[element.name] ?? "";
-                }
-                document.getElementById("key-status").textContent = channel.keyConfigured ? "已保存密钥，留空保留；填写新密钥可替换。" : "尚未保存密钥。";
-                form.elements.channelCode.readOnly = true;
-                syncStrategy(); button.disabled = false;
-            }).catch(failure => showError(failure.message));
-        form.addEventListener("submit", async event => {
-            event.preventDefault(); if (button.disabled) return;
-            button.disabled = true; button.textContent = "正在保存…"; showError("");
-            const channel = Object.fromEntries(new FormData(form));
-            // 禁用字段不在 FormData 中，不把缺失值转换为 NaN 或 null。
-            for (const key of ["score", "maxTokens"]) {
-                if (key in channel) channel[key] = Number(channel[key]);
-            }
-            channel.temperature = "temperature" in channel && channel.temperature.trim() !== ""
-                ? Number(channel.temperature) : null;
-            channel.enabled = form.elements.enabled.checked;
-            try {
-                const saved = await request(id ? "/llm-channels/" + id : "/llm-channels",
-                    {method: id ? "PUT" : "POST", body: JSON.stringify(channel)});
-                location.href = "./models.html?v=" + version + "&saved=" + saved.id;
-            } catch (failure) { showError(failure.message); button.disabled = false; button.textContent = "保存模型配置"; }
-        });
-        return;
-    }
+    const {showMessage} = window.AdminDom;
     let page = 0, keyword = "", busy = false;
     const previous = document.getElementById("previous-page"), next = document.getElementById("next-page");
     const rows = document.getElementById("model-rows");
@@ -93,8 +20,8 @@
                     const cell = document.createElement("td"); cell.textContent = value;
                     row.append(cell);
                 }
-                const cell = document.createElement("td"), edit = document.createElement("a"), toggle = document.createElement("button");
-                edit.className = "text-button"; edit.textContent = "编辑"; edit.href = "./model-config.html?v=" + version + "&id=" + c.id;
+                const cell = document.createElement("td"), edit = document.createElement("button"), toggle = document.createElement("button");
+                edit.className = "text-button"; edit.type = "button"; edit.textContent = "编辑"; edit.addEventListener("click", () => openModelDialog(c.id));
                 toggle.className = "text-button"; toggle.type = "button"; toggle.textContent = c.enabled ? "停用" : "启用";
                 toggle.addEventListener("click", async () => {
                     if (toggle.disabled) return; toggle.disabled = true; showError("");
@@ -124,7 +51,134 @@
     document.getElementById("model-search").addEventListener("submit", event => { event.preventDefault(); if (!busy) { keyword = document.getElementById("keyword").value.trim(); page = 0; load(); } });
     previous.addEventListener("click", () => { if (!busy && page > 0) { page--; load(); } });
     next.addEventListener("click", () => { if (!busy) { page++; load(); } });
-    const saved = new URLSearchParams(location.search).get("saved");
-    if (/^[1-9]\d*$/.test(saved || "")) { const notice = document.getElementById("model-success"); notice.textContent = "模型配置已保存，渠道 ID：" + saved; notice.hidden = false; }
+
+    // 新增、编辑模型的弹窗：原来是单独的「模型配置」页面，2026-12-02 用户要求改成列表页上的弹窗，不再单独占菜单
+    const dialog = document.getElementById("model-dialog");
+    const form = document.getElementById("model-form");
+    const button = document.getElementById("save-model");
+    const formRequests = window.AdminAsync.createRequestScope();
+    let editingId = null, saving = false;
+    const guard = window.AdminDialogs.guardForm(form, () => saving);
+
+    /** 按选中的策略和模型调整表单：哪些生成参数可填、密钥获取页链接和协议说明。 */
+    const syncStrategy = () => {
+        const option = form.elements.strategyBeanName.selectedOptions[0];
+        const protocol = option?.dataset.protocolType || "";
+        for (const key of ["baseUrl", "modelName"]) form.elements[key].required = true;
+        // 留空不发送随机性，填写由远端模型校验；仅保留明确不使用参数的策略限制。
+        const searchModel = option?.value === "chatCompletionsApiOpenAiStrategy"
+            && form.elements.modelName.value.trim() === "gpt-5-search-api";
+        const generationParameters = Boolean(protocol) && !searchModel;
+        form.elements.temperature.disabled = !generationParameters;
+        form.elements.temperature.required = false;
+        form.elements.maxTokens.disabled = !generationParameters;
+        form.elements.maxTokens.required = generationParameters;
+        document.getElementById("generation-help").textContent = !generationParameters
+            ? "当前策略或模型不发送这些生成参数，因此不提供编辑。"
+            : "随机性可留空，留空不发送；填写则由模型接口校验。输出上限会随请求发送。"
+                + (protocol === "OPENAI_RESPONSES" ? "输出上限使用 max_output_tokens，可能包含推理 token。" : "");
+        // 厂商策略提供密钥获取页，通用策略没有固定厂商时隐藏；只接受 https 地址
+        const consoleUrl = option?.dataset.apiKeyConsoleUrl || "";
+        const consoleLink = document.getElementById("api-key-console-link");
+        document.getElementById("api-key-console").hidden = !consoleUrl.startsWith("https://");
+        consoleLink.href = consoleUrl.startsWith("https://") ? consoleUrl : "#";
+        consoleLink.textContent = consoleUrl;
+        document.getElementById("protocol-help").textContent = "策略 Bean：" + (option?.value || "请选择调用策略") + " · 接口协议：" + (protocol || "—")
+            + "。策略决定请求参数，模型和工具权限仍需实际验证。";
+    };
+
+    /**
+     * 打开新增或编辑窗口：读调用策略，编辑时再读该渠道填进表单；读完才能保存，并记下此时内容供关闭前比较。
+     * <p>读取失败时在窗口里提示，保存按钮保持不可用，关掉重开即重读。</p>
+     * @param {number|null} id 要编辑的渠道 ID，新增时为 null
+     */
+    function openModelDialog(id) {
+        editingId = id;
+        document.getElementById("model-dialog-title").textContent = id ? "编辑模型配置" : "新增模型";
+        document.getElementById("key-status").textContent = "远程渠道启用前需保存密钥。";
+        form.elements.channelCode.readOnly = Boolean(id);
+        button.disabled = true;
+        guard.remember();
+        dialog.showModal();
+        formRequests.run(async ({signal, isCurrent}) => {
+            const [strategies, channel] = await Promise.all([request("/llm-channels/strategies", {signal}),
+                id ? request("/llm-channels/" + id, {signal}) : Promise.resolve(null)]);
+            if (!isCurrent()) return;
+            fillStrategies(strategies);
+            if (channel) fillChannel(channel);
+            syncStrategy();
+            guard.remember();
+            button.disabled = false;
+        }).catch(failure => showMessage("model-form-error", failure.message));
+    }
+
+    /** 把后端已注册的调用策略放进下拉框，默认选通用 Chat Completions 策略。 */
+    function fillStrategies(strategies) {
+        const select = form.elements.strategyBeanName;
+        select.replaceChildren();
+        for (const strategy of strategies) {
+            const option = document.createElement("option");
+            option.value = strategy.beanName; option.textContent = strategy.displayName + " · " + strategy.protocolName;
+            option.dataset.protocolType = strategy.protocolType;
+            option.dataset.apiKeyConsoleUrl = strategy.apiKeyConsoleUrl || "";
+            select.append(option);
+        }
+        select.value = "chatCompletionsApiCommonStrategy";
+    }
+
+    /** 编辑时把已保存的渠道填进表单；密钥不回显，只提示是否已保存过。 */
+    function fillChannel(channel) {
+        for (const element of form.elements) {
+            if (!element.name || !(element.name in channel)) continue;
+            if (element.type === "checkbox") element.checked = Boolean(channel[element.name]);
+            else element.value = channel[element.name] ?? "";
+        }
+        document.getElementById("key-status").textContent = channel.keyConfigured ? "已保存密钥，留空保留；填写新密钥可替换。" : "尚未保存密钥。";
+    }
+
+    /** 保存：成功后关窗刷新列表并提示渠道 ID（新增时清空查询回到第一页，编辑时留在当前页）；失败时在窗口里提示原因，已填内容保留。 */
+    async function saveModel(event) {
+        event.preventDefault(); if (button.disabled) return;
+        const creating = !editingId;
+        saving = true; button.disabled = true; button.textContent = "正在保存…"; showMessage("model-form-error");
+        try {
+            const saved = await request(creating ? "/llm-channels" : "/llm-channels/" + editingId,
+                {method: creating ? "POST" : "PUT", body: JSON.stringify(readChannel())});
+            saving = false;
+            dialog.close();
+            if (creating) { keyword = ""; page = 0; document.getElementById("keyword").value = ""; }
+            await load();
+            showMessage("model-success", "模型配置已保存，渠道 ID：" + saved.id);
+        } catch (failure) { showMessage("model-form-error", failure.message); }
+        finally { saving = false; button.disabled = false; button.textContent = "保存模型配置"; }
+    }
+
+    /** 读出表单内容并转成接口要的类型。 */
+    function readChannel() {
+        const channel = Object.fromEntries(new FormData(form));
+        // 禁用字段不在 FormData 中，不把缺失值转换为 NaN 或 null。
+        for (const key of ["score", "maxTokens"]) {
+            if (key in channel) channel[key] = Number(channel[key]);
+        }
+        channel.temperature = "temperature" in channel && channel.temperature.trim() !== ""
+            ? Number(channel.temperature) : null;
+        channel.enabled = form.elements.enabled.checked;
+        return channel;
+    }
+
+    form.elements.strategyBeanName.addEventListener("change", syncStrategy);
+    form.elements.modelName.addEventListener("input", syncStrategy);
+    form.addEventListener("submit", saveModel);
+    document.getElementById("open-model-dialog").addEventListener("click", () => openModelDialog(null));
+    // ×、取消、ESC、点窗口外面都走同一个判断：保存中不关，改过内容先确认；关掉即丢弃填写内容（含密钥），并停掉还没读完的请求
+    for (const closer of dialog.querySelectorAll("[data-close-dialog]")) {
+        closer.addEventListener("click", () => { if (guard.canClose()) dialog.close(); });
+    }
+    window.AdminDialogs.bind([dialog], {canClose: guard.canClose, onClose: () => {
+        formRequests.cancel();
+        form.reset();
+        showMessage("model-form-error");
+        editingId = null;
+    }});
     load();
 })();

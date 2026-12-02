@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="./styles/theme-preview.css?v=20261130-theme2">
     <script src="./shared/theme-preview.js?v=20261201-theme3"></script>
     <script src="./shared/dom.js?v=20261201-dom1"></script>
-    <link rel="stylesheet" href="./styles/components.css?v=20261130-font1">
+    <link rel="stylesheet" href="./styles/components.css?v=20261202-table2">
     <link rel="stylesheet" href="./contents.css?v=20261126-navy5">
     <!-- 共用函数与调用方使用同一资源版本，避免浏览器混用缓存中的旧脚本。 -->
     <script src="./shared/http.js?v=20261029-failure1" defer></script>
@@ -22,7 +22,7 @@
 <script src="./markdown-view.js?v=20261017-md2" defer></script>
     <script src="./contents.js?v=20261201-wrap1" defer></script>
     <link rel="stylesheet" href="./markdown-view.css?v=20261126-navy2">
-    <script src="./shared/navigation.js?v=20261201-dom1" defer></script>
+    <script src="./shared/navigation.js?v=20261202-dialog1" defer></script>
     <script src="./shared/browser-takeover.js?v=20261201-dom1" defer></script>
 </head>
 <body class="standard-page">
@@ -50,7 +50,7 @@
                 </div>
                 <div id="page-notice" class="notice" role="status" aria-live="polite" hidden></div>
                 <div class="table-scroll">
-                    <table>
+                    <table class="nowrap-table">
                         <thead><tr><th scope="col">选择</th><th scope="col">内容</th><th scope="col">发布概览</th><th scope="col">平台草稿</th><th scope="col">创建时间</th><th scope="col">操作</th></tr></thead>
                         <tbody id="record-rows"><tr><td class="table-message" colspan="6">正在读取内容记录…</td></tr></tbody>
                     </table>
