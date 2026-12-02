@@ -45,7 +45,7 @@
         recommendShare:["推荐份额", "没点名的问题和对比问题里，你和预设竞品一共被推荐的次数中，你占多少。"],
         mentionShare:["品牌提及份额", "没点名的问题里，你和预设竞品一共被提到的次数中，你占多少。"],
         brandAnswers:["点名回答", "直接问你的问题（问题里出现了你的名称）得到的回答数。"],
-        sentiment:["正面 / 中性 / 负面", "回答对你的总体评价属于哪一种，每条回答算一次。"],
+        sentiment:["正面/中性/负面", "回答对你的总体评价属于哪一种，每条回答算一次。"],
         accurateRate:["描述准确率", "用户直接问你时，回答对你的描述和项目资料相符的占比；资料没写到、判断不了对错的回答不算在内。"],
         sellingPointRate:["卖点覆盖率", "用户直接问你时，回答提到了项目资料里的核心卖点（至少一个）的占比。"],
         ownCitations:["我方内容被引用次数", "回答附的参考来源里，官网和我方发布内容一共出现了多少次。"],
@@ -62,7 +62,7 @@
     const sectionHelps = Object.freeze({
         sample:{intro:"只分析调用成功、而且没有因为太长被截断的回答。需要判定模型读懂回答才能算的指标，只统计判定成功的回答。", items:[
             ["有效回答", "这次诊断里拿来分析的回答数。"],
-            ["判定成功 / 判定失败", "判定模型读每条回答并给出结论（提到了谁、推荐了谁、评价如何）；读不出结论的记为失败。"],
+            ["判定成功/判定失败", "判定模型读每条回答并给出结论（提到了谁、推荐了谁、评价如何）；读不出结论的记为失败。"],
             ["带来源回答", "附了可识别网址的参考来源的回答数。"],
             ["实际联网回答", "有证据表明模型真的联网搜索了的回答数（有搜索记录、检索结果或引用）。"],
             ["最大采样次数", "同一道题最多重复问了几次。"],
@@ -83,11 +83,11 @@
             items:["mentionRate", "recommendRate", "firstChoiceRate"]},
         headToHead:{intro:"只看同一条回答里你和某个竞品都被推荐、而且名次分得出先后的情况。", items:[
             ["可比较的回答", "同一条回答里你和这个竞品都被推荐、名次有先后的回答数。"],
-            ["目标在前 / 竞品在前", "这些回答里谁的名次靠前。"],
+            ["目标在前/竞品在前", "这些回答里谁的名次靠前。"],
             ["同题胜率", "可比较的回答里，你排在前面的占比。"]]},
         advantageScenes:{intro:"把没点名的问题按提问意图分组，只列出竞品被推荐的占比比你高的组合，用来看竞品强在哪类问题上。", items:[
             ["回答数", "这个模型在这类意图下的回答数。"],
-            ["目标推荐率 / 竞品推荐率", "这些回答里，你和这个竞品各自被推荐的占比。"]]},
+            ["目标推荐率/竞品推荐率", "这些回答里，你和这个竞品各自被推荐的占比。"]]},
         comparisonDimensions:{intro:mergedDimensionHelp + "分维度胜负只看对比问题：回答在某个维度上说你比竞品强记一次赢，弱记一次输，差不多记一次平。"},
         candidates:{intro:"不在预设竞品里、但回答中出现过的同类产品，可以考虑加进竞品。", items:[
             ["出现回答数", "有多少条回答提到了它。"], ["被推荐回答数", "其中有多少条回答推荐了它。"]]},
@@ -1442,9 +1442,12 @@
      */
     function table(headers, rows, metricFrom = 1) {
         const wrapper = element("div", "table-scroll"), tableNode = element("table", "report-table");
+        // 每列的排法：数字列右对齐不换行；文字列按内容长短分短、长、链接三种，样式见 diagnosis-reports.css 的 .report-table
+        // 文字列按内容长短定排法，见 AdminDom.columnClass
+        const kinds = headers.map((text, index) => index >= metricFrom ? "metric" : window.AdminDom.columnClass(rows.map(values => values[index])));
         const head = tableNode.createTHead().insertRow();
         headers.forEach((text, index) => {
-            const cell = element("th", index >= metricFrom ? "metric" : null, text);
+            const cell = element("th", kinds[index], text);
             cell.scope = "col";
             head.append(cell);
         });
@@ -1459,7 +1462,7 @@
             const row = body.insertRow();
             values.forEach((value, index) => {
                 const cell = row.insertCell();
-                if (index >= metricFrom) cell.className = "metric";
+                cell.className = kinds[index];
                 cell.textContent = value;
             });
         }

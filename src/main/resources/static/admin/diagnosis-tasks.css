@@ -16,13 +16,16 @@
 .readonly-table[data-columns="2"] { table-layout:fixed; }
 .readonly-table[data-columns="2"] th:first-child, .readonly-table[data-columns="2"] td:first-child { width:28%; min-width:0; }
 .readonly-table[data-columns="2"] td:nth-child(2) { min-width:0; }
+/* 多列的只读表：表头不换行，长文字列保留原文里的换行（单元格按内容定类，见 AdminDom.columnClass） */
+.readonly-table:not([data-columns="2"]) th { white-space:nowrap; }
+.readonly-table td.cell-long { white-space:pre-wrap; }
 .response-json { margin:0; white-space:pre-wrap; overflow-wrap:anywhere; background:var(--surface-sunken); padding:20px; border-radius:var(--radius-md); font:13px/1.8 monospace; }
 #answer-content > p:first-child { background:var(--surface-soft); padding:16px; border-radius:var(--radius-md); line-height:1.7; white-space:pre-wrap; overflow-wrap:anywhere; }
 #answer-content > .text-button { border:1px solid var(--line-strong); border-radius:var(--radius-sm); padding:8px 14px; margin:12px 12px 0 0; background:var(--surface); }
 .result-heading { justify-content:space-between; margin:20px 0 12px; }
 .result-heading h3 { margin:0; }
 .result-table { min-width:650px; }
-/* 任务列表与逐次回答（配合 components.css 的 .nowrap-table）：方案 / 项目、问题、渠道 / 次数可换行，但有最小宽度 */
+/* 任务列表与逐次回答（配合 components.css 的 .nowrap-table）：方案/项目、问题、渠道/次数可换行，但有最小宽度 */
 .task-table td:nth-child(2) { min-width:260px; white-space:normal; overflow-wrap:anywhere; }
 .result-table td:first-child { min-width:240px; max-width:450px; white-space:normal; overflow-wrap:anywhere; }
 .result-table td:nth-child(2) { min-width:180px; white-space:normal; overflow-wrap:anywhere; }

@@ -61,9 +61,9 @@ async page => {
     await page.getByRole("cell", {name:"预发布成功", exact:true}).waitFor();
     const draft = page.getByRole("link", {name:"打开草稿", exact:true});
     if (await draft.getAttribute("rel") !== "noopener noreferrer") throw new Error("草稿安全属性丢失");
-    // 确认框内容不是本次检查目标；只在此已拦截全部接口的测试页确认本地删除。
-    await page.evaluate(() => { window.confirm = () => true; });
+    // 删除先弹站内确认框（2026-12-03 替代浏览器自带的确认框），在此已拦截全部接口的测试页点「确认删除」
     await page.getByRole("button", {name:"删除", exact:true}).click();
+    await page.locator(".confirm-dialog").getByRole("button", {name:"确认删除", exact:true}).click();
     await page.getByText("本地发布记录 #10 已删除，平台内容未受影响。", {exact:true}).waitFor();
     if (deleteCalls !== 1) throw new Error("删除请求重复");
     checks.push("发布状态、草稿链接及删除204空响应");

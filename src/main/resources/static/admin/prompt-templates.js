@@ -88,7 +88,8 @@
      * @param {number} version 版本号
      */
     async function loadVersion(version) {
-        if (dirty() && !window.confirm("编辑框里有未保存的修改，载入旧版本会覆盖。确定载入吗？")) return;
+        if (dirty() && !await window.AdminDialogs.confirm({kicker:"载入旧版本", title:"编辑框里有未保存的修改，确定载入吗？",
+            message:"载入旧版本会覆盖编辑框里的内容。", confirmText:"载入", destructive:true})) return;
         const owner = selected.key;
         const prompt = await request("/prompt-templates/" + encodeURIComponent(owner) + "/versions/" + version);
         if (selected?.key !== owner) return;
@@ -133,9 +134,10 @@
         byId("save-prompt").textContent = saving ? "保存中…" : "保存为新版本";
     }
 
-    select.addEventListener("change", () => {
+    select.addEventListener("change", async () => {
         // 有未保存的修改时先确认，取消则回到原来的提示词
-        if (dirty() && !window.confirm("编辑框里有未保存的修改，切换后会丢失。确定切换吗？")) {
+        if (dirty() && !await window.AdminDialogs.confirm({kicker:"切换提示词", title:"编辑框里有未保存的修改，确定切换吗？",
+            message:"切换后这些修改会丢失。", confirmText:"切换", destructive:true})) {
             select.value = selected.key;
             return;
         }

@@ -6,18 +6,12 @@ async page => {
     const model = {id:18, channelCode:"test-channel", channelName:"请求组件测试模型", providerCode:"test",
         strategyBeanName:"chatCompletionsApiCommonStrategy", protocolType:"OPENAI_CHAT_COMPLETIONS", modelName:"test-model",
         baseUrl:"https://example.invalid/v1", enabled:true, score:1, maxTokens:1000, temperature:null, keyConfigured:true};
-    let projectSaves = 0, modelSaves = 0, enabled = true;
+    let modelSaves = 0, enabled = true;
     page.on("pageerror", error => errors.push(error.message));
     await page.route(origin + "/**", async route => {
         const request = route.request(), url = new URL(request.url()), path = url.pathname;
         if (path.startsWith("/admin/")) return route.continue();
         if (path === "/favicon.ico") return route.fulfill({status:204});
-        if (path === "/projects" && request.method() === "POST") {
-            projectSaves++;
-            if (request.postDataJSON().name !== project.name) throw new Error("项目提交内容改变");
-            return projectSaves === 1 ? route.fulfill({status:400, json:{detail:"测试：项目保存失败"}})
-                : route.fulfill({status:201, json:project});
-        }
         if (path === "/llm-channels/18" && request.method() === "PUT") {
             modelSaves++;
             const body = request.postDataJSON();
@@ -42,29 +36,15 @@ async page => {
     await page.goto(origin + "/admin/projects.html");
     await page.getByRole("cell", {name:project.name, exact:true}).waitFor();
     checks.push("项目列表加载");
-    // 创建项目是列表页上的弹窗：没填内容直接关，填了再关要确认，失败留在窗口里，成功关窗并刷新列表
-    await page.getByRole("button", {name:"＋ 创建项目", exact:true}).click();
-    const projectDialog = page.locator("#project-dialog");
-    await projectDialog.waitFor();
+    // 查看信息是只读弹窗：标题是项目名称，ESC 直接关、不用确认
+    await page.getByRole("button", {name:"查看信息", exact:true}).click();
+    const detailDialog = page.locator("#project-detail-dialog");
+    await detailDialog.waitFor();
+    if (await page.locator("#detail-name").textContent() !== project.name) throw new Error("查看信息标题不是项目名称");
+    await detailDialog.getByText("测试行业", {exact:true}).waitFor();
     await page.keyboard.press("Escape");
-    await projectDialog.waitFor({state:"hidden"});
-    await page.getByRole("button", {name:"＋ 创建项目", exact:true}).click();
-    for (const [name, value] of Object.entries({name:project.name, websiteUrl:project.websiteUrl, industry:project.industry,
-        coreFeatures:"测试功能", targetAudience:"测试用户"})) await page.locator(`[name="${name}"]`).fill(value);
-    page.once("dialog", dialog => dialog.dismiss());
-    await projectDialog.getByRole("button", {name:"取消", exact:true}).click();
-    if (!await projectDialog.isVisible()) throw new Error("填过内容后取消未先确认");
-    checks.push("项目弹窗关闭保护");
-    await page.locator("#create-project").click();
-    await page.getByText("测试：项目保存失败", {exact:true}).waitFor();
-    if (await page.locator("#create-project").isDisabled() || !await projectDialog.isVisible()) throw new Error("项目保存失败未恢复按钮或关了窗口");
-    checks.push("项目失败原因及按钮恢复");
-    await page.locator("#create-project").click();
-    await projectDialog.waitFor({state:"hidden"});
-    await page.getByText("项目创建成功，项目 ID：12", {exact:true}).waitFor();
-    // 窗口的 close 事件由浏览器排队派发，可能晚于列表刷新，表单在那时才清空
-    await page.waitForFunction(() => document.getElementById("name").value === "", null, {timeout:2000});
-    checks.push("项目创建成功关窗并提示");
+    await detailDialog.waitFor({state:"hidden"});
+    checks.push("查看信息弹窗");
     await page.goto(origin + "/admin/models.html");
     await page.getByRole("cell", {name:model.channelName, exact:true}).waitFor();
     await page.getByRole("button", {name:"停用", exact:true}).click();
@@ -84,14 +64,15 @@ async page => {
     await page.getByText("模型配置已保存，渠道 ID：18", {exact:true}).waitFor();
     checks.push("模型编辑成功关窗并提示");
     // 再点新增：上一轮编辑的内容不能带进来
-    await page.getByRole("button", {name:"＋ 新增模型", exact:true}).click();
+    await page.getByRole("button", {name:"+ 新增模型", exact:true}).click();
     await page.locator("#save-model:not([disabled])").waitFor();
     if (await page.locator("#model-dialog-title").textContent() !== "新增模型" || await page.locator("#channelCode").inputValue() !== ""
         || await page.locator("#channelCode").evaluate(input => input.readOnly)) throw new Error("新增窗口带入了编辑内容");
     await page.keyboard.press("Escape");
     await modelDialog.waitFor({state:"hidden"});
     checks.push("模型新增窗口为空白");
-    if (projectSaves !== 2 || modelSaves !== 2 || errors.length) throw new Error(JSON.stringify({projectSaves, modelSaves, errors}));
+    // 项目的创建在 project-smart-create-check.js 里检查（2026-12-03 起只有对话式创建窗口）
+    if (modelSaves !== 2 || errors.length) throw new Error(JSON.stringify({modelSaves, errors}));
     await page.unrouteAll({behavior:"wait"});
     return {checks, pageErrors:errors};
 }

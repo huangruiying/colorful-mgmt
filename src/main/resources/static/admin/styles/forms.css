@@ -40,3 +40,102 @@
 /* 项目列表（配合 components.css 的 .nowrap-table）：名称、行业两列可换行，但有最小宽度 */
 .project-table td:nth-child(2) { min-width: 220px; white-space: normal; overflow-wrap: anywhere; }
 .project-table td:nth-child(3) { min-width: 320px; white-space: normal; overflow-wrap: anywhere; }
+/* 智能创建窗口：像聊天一样一问一答。系统的话靠左、浅底；用户的回答靠右、主按钮的颜色，旁边是「修改」；
+   正在问的问题下面是一张卡片：候选、「+ 自定义」和操作按钮。候选选中的深色描边、浅底、左侧打勾，没选的是浅灰字，
+   勾的位置两种状态都占着，点选时候选不跳动 */
+/* 聊天窗口：填名称官网时只有内容那么高；点「继续」后由脚本平滑长到固定高度（样式类 expanded），之后对话变长时窗口不再跟着长高、
+   在屏幕中间上下跳，内容从上往下排，满了再在里面滚动（2026-12-03 用户反馈没出滚动条前有点突然、输入时下面太空） */
+.form-dialog.chat-dialog.expanded { height: min(88vh, 960px); }
+.chat-log { display: flex; flex-direction: column; gap: 12px; padding: 20px 24px; }
+.chat-message { max-width: 85%; padding: 10px 14px; border-radius: var(--radius-md); font-size: var(--text-md); line-height: 1.7; white-space: pre-line; overflow-wrap: anywhere; }
+.chat-message.from-system { align-self: flex-start; border: 1px solid var(--line); background: var(--surface-soft); color: var(--text); }
+.chat-message.from-user { align-self: flex-end; border: 1px solid var(--navy-800); background: var(--navy-800); color: white; }
+/* 生成中的三个点：依次由浅变深并微微上浮，表示还在等；系统设置了减少动效时只显示静止的点 */
+.chat-loading { display: inline-flex; align-items: center; gap: 5px; height: 1em; margin-left: 10px; vertical-align: -1px; }
+.chat-loading i { width: 6px; height: 6px; border-radius: 50%; background: var(--navy-600); opacity: .25; animation: chat-loading 1.2s ease-in-out infinite; }
+.chat-loading i:nth-child(2) { animation-delay: .2s; }
+.chat-loading i:nth-child(3) { animation-delay: .4s; }
+@keyframes chat-loading { 0%, 80%, 100% { opacity: .25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .chat-loading i { animation: none; opacity: .6; } }
+/* 对话的过渡：新出现的消息淡入并上浮，你的回答从右侧滑入，问题卡片稍晚出现、里面的候选按次序依次淡入；
+   「正在输入」是只有三个点的气泡。系统设置了减少动态效果时全部不放动画 */
+@keyframes chat-enter { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes chat-enter-right { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
+.chat-enter { animation: chat-enter .36s cubic-bezier(.2, .8, .2, 1) both; }
+.chat-enter.from-user, .chat-enter.chat-answer { animation-name: chat-enter-right; }
+.chat-card.chat-enter { animation-delay: .08s; }
+.chat-card.chat-enter .choice-chip, .chat-card.chat-enter .choice-add { animation: chat-enter .3s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(.16s + var(--order, 0) * .045s); }
+.chat-typing { padding: 12px 16px; }
+.chat-typing .chat-loading { margin-left: 0; }
+/* 问题出场：框先淡入（--box-show），再一个字一个字打出问题，打完再出说明和候选卡片。
+   两个时长只在这里改：--box-show 是框淡入用时，--type-step 是每个字的间隔（2026-12-02 用户要求打字效果，按 0.05 秒一字；
+   框外圈的画线动画试过整圈、上下两条线同时画，2026-12-03 用户要求去掉，只留框淡入；框淡入原 0.35 秒，用户觉得下一题弹得太快，改为 0.5 秒。
+   点「确定」后「正在输入」的停顿在 project-smart-create.js 的 THINKING_PAUSE） */
+.chat-log { --box-show: .5s; --type-step: .05s; }
+.chat-question.chat-enter { animation: chat-box-show var(--box-show) ease-out both; }
+.chat-question.chat-enter .chat-typewriter > span { animation: chat-type .01s steps(1, end) both; animation-delay: calc(var(--box-show) + var(--i) * var(--type-step)); }
+.chat-question.chat-enter .chat-note { animation: chat-enter .3s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--box-show) + var(--chars) * var(--type-step)); }
+.chat-card.chat-enter.after-typing { animation-delay: calc(var(--box-show) + var(--chars) * var(--type-step) + .1s); }
+.chat-card.chat-enter.after-typing .choice-chip, .chat-card.chat-enter.after-typing .choice-add { animation-delay: calc(var(--box-show) + var(--chars) * var(--type-step) + .18s + var(--order, 0) * .045s); }
+@keyframes chat-box-show { from { opacity: 0; } to { opacity: 1; } }
+@keyframes chat-type { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+    .chat-enter, .chat-card.chat-enter .choice-chip, .chat-card.chat-enter .choice-add,
+    .chat-question.chat-enter, .chat-question.chat-enter .chat-typewriter > span, .chat-question.chat-enter .chat-note { animation: none; }
+}
+.chat-note { display: block; margin-top: 4px; color: var(--text-mute); font-size: var(--text-sm); }
+.chat-answer { display: flex; align-items: flex-end; justify-content: flex-end; gap: 10px; }
+.chat-answer .chat-message { max-width: 80%; }
+.chat-answer .text-button { flex-shrink: 0; white-space: nowrap; }
+.chat-card { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; border: 1px solid var(--line-strong); border-radius: var(--radius-md); background: var(--surface); }
+.chat-card-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.chat-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 9px; }
+.chat-summary { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 14px; margin: 10px 0 0; }
+.chat-summary dt { color: var(--text-mute); font-size: var(--text-sm); }
+.chat-summary dd { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+.chat-progress { margin: 0 auto 0 0; color: var(--text-mute); font-size: var(--text-sm); }
+.choice-list { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.choice-chip, .choice-add { max-width: 100%; padding: 5px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--text-mute); font: inherit; font-size: var(--text-sm); line-height: 1.6; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.choice-chip::before { content: ""; display: inline-block; width: 4px; height: 8px; margin: 0 9px 3px 1px; border: solid transparent; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.choice-chip[aria-pressed="true"] { border-color: var(--navy-600); background: var(--surface-soft); color: var(--text); }
+.choice-chip[aria-pressed="true"]::before { border-color: var(--navy-600); }
+.choice-add { border-style: dashed; color: var(--navy-600); }
+.choice-add[hidden] { display: none; }
+.choice-chip:focus-visible, .choice-add:focus-visible { outline: var(--focus-outline); }
+.choice-input { width: min(320px, 100%); padding: 5px 10px; border: 1px solid var(--navy-600); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font: inherit; font-size: var(--text-sm); }
+@media (max-width: 600px) {
+    .form-dialog.chat-dialog.expanded { height: 94vh; }
+    .chat-log { padding: 14px 16px; }
+    .chat-message, .chat-answer .chat-message { max-width: 92%; }
+    .chat-card-grid, .chat-summary { grid-template-columns: 1fr; }
+    .chat-summary dt { margin-top: 6px; }
+}
+/* 项目「查看信息」：顶部是和诊断报告抬头同款的主题横幅（深色底、主题色小字、白色大标题，细线下一排项目 ID、创建时间、官网），
+   正文是传统后台的描述表，左列浅底字段名、右列内容，全框细线；多句内容按原样一句一行，没填的浅灰。
+   （2026-12-03 用户嫌两列参差，又嫌分组、圆点、标签有 AI 味，再嫌太普通、要加主题元素；深色配色的横幅底色在 theme-preview.css） */
+.detail-banner { flex-shrink: 0; position: relative; padding: 22px 28px 18px; background-color: var(--navy-800); color: var(--on-navy); }
+.detail-banner-label { margin: 0 0 8px; color: var(--gold); font-size: var(--text-sm); letter-spacing: 3px; }
+.detail-banner-title { margin: 0; padding-right: 40px; color: white; font-size: 24px; font-weight: 700; letter-spacing: 1px; line-height: 1.3; overflow-wrap: anywhere; }
+.detail-banner-items { display: flex; flex-wrap: wrap; gap: 8px 36px; margin: 16px 0 0; padding-top: 12px; border-top: 1px solid var(--gold-line); }
+.detail-banner-items div { min-width: 0; }
+.detail-banner-items dt { margin-bottom: 2px; color: var(--on-navy-mute); font-size: var(--text-xs); }
+.detail-banner-items dd { margin: 0; color: white; font-size: var(--text-md); overflow-wrap: anywhere; }
+.detail-banner-items a { color: white; text-underline-offset: 3px; }
+.detail-banner .close-button { position: absolute; top: 16px; right: 18px; color: var(--on-navy); }
+.detail-banner .close-button:hover { color: white; }
+.form-dialog-body:focus { outline: none; }
+.detail-sheet { padding: 20px 24px; }
+/* 全站窄屏给表格设了最小宽度（列表横向滚动用），描述表按弹窗宽度排，不要它 */
+.detail-table { width: 100%; min-width: 0; border-collapse: collapse; table-layout: fixed; }
+.detail-table th, .detail-table td { padding: 10px 14px; border: 1px solid var(--line); vertical-align: top; text-align: left; font-size: var(--text-md); line-height: 1.7; }
+.detail-table th { width: 128px; background: var(--surface-soft); color: var(--text-soft); font-weight: 500; }
+.detail-table td { color: var(--text); white-space: pre-line; overflow-wrap: anywhere; }
+.detail-table td.detail-empty { color: var(--text-mute); }
+@media (max-width: 600px) {
+    .detail-banner { padding: 18px 18px 14px; }
+    .detail-banner-title { font-size: 20px; }
+    .detail-banner-items { gap: 6px 24px; margin-top: 12px; }
+    .detail-sheet { padding: 14px 16px; }
+    .detail-table th { width: 104px; padding: 8px 10px; }
+    .detail-table td { padding: 8px 10px; }
+}

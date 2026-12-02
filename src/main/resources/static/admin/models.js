@@ -31,7 +31,10 @@
                 const remove = document.createElement("button");
                 remove.className = "text-button"; remove.type = "button"; remove.textContent = "删除";
                 remove.addEventListener("click", async () => {
-                    if (remove.disabled || !confirm("确定删除模型渠道“" + c.channelName + "”？删除后不可恢复。")) return;
+                    if (remove.disabled) return;
+                    const confirmed = await window.AdminDialogs.confirm({kicker:"删除模型渠道", title:"确定删除模型渠道「" + c.channelName + "」？",
+                        message:"删除后不可恢复。", confirmText:"确认删除", destructive:true});
+                    if (!confirmed) return;
                     remove.disabled = true; showError("");
                     try { await request("/llm-channels/" + c.id, {method: "DELETE"}); await load(); }
                     catch (failure) { showError(failure.message); remove.disabled = false; }
@@ -100,6 +103,8 @@
         button.disabled = true;
         guard.remember();
         dialog.showModal();
+        // 焦点放在第一个可填的输入框（编辑时渠道编码只读，跳过它）；不放在右上角 ×，否则浏览器会在 × 上画默认聚焦框
+        (id ? form.elements.channelName : form.elements.channelCode).focus();
         formRequests.run(async ({signal, isCurrent}) => {
             const [strategies, channel] = await Promise.all([request("/llm-channels/strategies", {signal}),
                 id ? request("/llm-channels/" + id, {signal}) : Promise.resolve(null)]);
@@ -172,7 +177,8 @@
     document.getElementById("open-model-dialog").addEventListener("click", () => openModelDialog(null));
     // ×、取消、ESC、点窗口外面都走同一个判断：保存中不关，改过内容先确认；关掉即丢弃填写内容（含密钥），并停掉还没读完的请求
     for (const closer of dialog.querySelectorAll("[data-close-dialog]")) {
-        closer.addEventListener("click", () => { if (guard.canClose()) dialog.close(); });
+        // 关闭判断可能要先弹确认框，等结果出来再关
+        closer.addEventListener("click", () => guard.canClose().then(allowed => { if (allowed) dialog.close(); }));
     }
     window.AdminDialogs.bind([dialog], {canClose: guard.canClose, onClose: () => {
         formRequests.cancel();

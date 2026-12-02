@@ -30,11 +30,15 @@
         const body = document.createElement("div");
         body.className = "modal-body";
         const heading = document.createElement("div");
-        heading.className = "modal-heading";
+        // 主题横幅，与全站弹窗一致（2026-12-03）
+        heading.className = "modal-heading dialog-banner";
         const headingText = document.createElement("div");
         title = document.createElement("h2");
         reason = document.createElement("p");
-        headingText.append(title, reason);
+        const kicker = document.createElement("p");
+        kicker.className = "dialog-kicker";
+        kicker.textContent = "人工接管";
+        headingText.append(kicker, title, reason);
         countdown = document.createElement("span");
         countdown.className = "browser-takeover-countdown";
         heading.append(headingText, countdown);
@@ -100,7 +104,9 @@
 
     /** 放弃接管；服务器上的业务随即按失败处理。 */
     async function abandonCurrent() {
-        if (!current || !window.confirm("放弃后本次操作将记为失败，确定放弃？")) return;
+        if (!current) return;
+        if (!await window.AdminDialogs.confirm({kicker:"人工接管", title:"确定放弃接管？", message:"放弃后本次操作将记为失败。",
+            confirmText:"放弃接管", destructive:true})) return;
         const id = current.takeover.takeoverId;
         try {
             await AdminHttp.requestJson(`/browser-takeovers/${encodeURIComponent(id)}/abandon`, {method: "POST"});

@@ -3,6 +3,9 @@ package org.huangry.colorful.geo.application.project;
 import org.huangry.colorful.geo.infrastructure.common.model.PageQuery;
 import org.huangry.colorful.geo.domain.service.project.GeoProjectInfoService;
 import org.huangry.colorful.geo.application.project.model.CreateProjectRequest;
+import org.huangry.colorful.geo.application.project.model.SuggestProjectProfileRequest;
+import org.huangry.colorful.geo.domain.model.ProjectProfileSuggestion;
+import org.huangry.colorful.geo.domain.service.project.ProjectProfileSuggestService;
 import org.huangry.colorful.geo.infrastructure.repository.entity.GeoProjectInfoEntity;
 import java.time.LocalDateTime;
 import org.junit.jupiter.api.Test;
@@ -63,5 +66,31 @@ class ProjectBusinessTest {
         assertEquals(45L, result.total()); assertEquals(2, result.page());
         verify(service).listProjects(new PageQuery(2, 20, "产品"));
         verify(service).countProjects("产品");
+    }
+
+    /** 智能推荐：官网地址不合法时不调用推荐服务；合法时把名称和去空白的官网交给推荐服务，并原样转出各字段候选。 */
+    @Test
+    void shouldValidateWebsiteBeforeSuggestingWithCurrentTemplate() {
+        var projects = spy(new GeoProjectInfoService());
+        var suggester = mock(ProjectProfileSuggestService.class);
+        var business = createBusiness(projects);
+        ReflectionTestUtils.setField(business, "profileSuggestService", suggester);
+        var request = new SuggestProjectProfileRequest();
+        request.setName("Olight");
+        request.setWebsiteUrl("ftp://olight.example");
+
+        assertThrows(IllegalArgumentException.class, () -> business.suggestProjectProfile(request));
+        verifyNoInteractions(suggester);
+
+        when(suggester.suggestProfile("Olight", "https://olight.example")).thenReturn(new ProjectProfileSuggestion(
+                List.of("移动照明"), null, null, List.of("傲雷"), null, null, null, null, null, List.of("户外手电推荐")));
+        request.setWebsiteUrl(" https://olight.example ");
+
+        var response = business.suggestProjectProfile(request);
+
+        assertEquals(List.of("移动照明"), response.getIndustry());
+        assertEquals(List.of("傲雷"), response.getAliases());
+        assertEquals(List.of("户外手电推荐"), response.getKeywords());
+        assertEquals(List.of(), response.getCompetitors());
     }
 }

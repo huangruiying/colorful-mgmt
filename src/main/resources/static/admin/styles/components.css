@@ -30,6 +30,11 @@ td > .text-button + .text-button { margin-left: 10px; }
 .nowrap-table th, .nowrap-table td { white-space: nowrap; }
 /* 跨整行的提示（暂无数据、加载失败的原因）照常换行，不把表格撑宽 */
 .nowrap-table td[colspan] { white-space: normal; }
+/* 按内容生成的表格（报告、任务冻结配置等）由 AdminDom.columnClass 给每列定类（2026-12-03 用户要求全站表格不挤）：
+   短列不换行；长文字列可以换行但保底 200px；链接列在任意字符处可断、保底 260px，不让长网址把别的列挤窄 */
+table td.cell-short { white-space: nowrap; }
+table td.cell-long { min-width: 200px; white-space: normal; overflow-wrap: anywhere; }
+table td.cell-url { min-width: 260px; white-space: normal; overflow-wrap: anywhere; word-break: break-all; }
 .row-actions { display: flex; gap: 12px; white-space: nowrap; }
 .list-actions { display: flex; align-items: center; gap: 12px; }
 .pagination { display: flex; align-items: center; justify-content: space-between; padding: 12px 24px; border-top: 1px solid var(--line); color: var(--text-mute); font-size: var(--text-sm); }
@@ -43,6 +48,9 @@ td > .text-button + .text-button { margin-left: 10px; }
 .modal-heading p { margin: 6px 0 0; color: var(--text-mute); font-size: var(--text-sm); line-height: 1.5; }
 .close-button { width: 28px; height: 28px; border: 0; background: transparent; color: var(--text-mute); font-size: 24px; line-height: 1; cursor: pointer; }
 .close-button:hover { color: var(--text); }
+/* 查看、确认类弹窗打开时焦点放在标题上（标题带 tabindex="-1" 和 autofocus）：否则浏览器把焦点交给第一个按钮（× 或「关闭」），
+   上一次操作是键盘时（如按 ESC 关过窗口）会在按钮上画默认聚焦框。标题只用来承接焦点，不画框；按 Tab 仍从标题后的按钮开始。 */
+dialog h2[tabindex="-1"]:focus { outline: none; }
 .modal label { display: flex; flex-direction: column; gap: 8px; color: var(--text-soft); font-size: var(--text-sm); font-weight: 600; }
 .modal input:not([type="checkbox"]), .modal textarea { width: 100%; padding: 9px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font: inherit; font-size: var(--text-md); font-weight: 400; line-height: 1.6; }
 .modal input:focus, .modal textarea:focus { outline: var(--focus-outline); border-color: var(--navy-600); }
@@ -60,3 +68,32 @@ td > .text-button + .text-button { margin-left: 10px; }
 .browser-takeover-status { margin: 0; color: var(--text-soft); font-size: var(--text-sm); }
 .browser-takeover-canvas { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-sunken); touch-action: none; outline: none; }
 .browser-takeover-canvas:focus { border-color: var(--navy-600); }
+/* 弹窗顶部的主题横幅（2026-12-03 用户要求全站弹窗统一成「查看信息」那种横幅）：深色底、主题色小字写所属模块、白色标题和浅色说明，
+   横幅里的按钮改成浅色描边。各弹窗原有的标题栏加上 dialog-banner 即可，不改结构；普通弹窗、浏览器登录弹窗的标题栏原本在内边距里，
+   用负外边距铺满窗口宽度。诊断报告详情的标题栏不用：它的正文开头已有深色报告抬头，避免两条深色带叠在一起。深色配色的底色在 theme-preview.css */
+/* 底色写得具体一些，压过各页给标题栏设的白底（如方案编辑器 .plan-editor > .panel-heading） */
+dialog .dialog-banner.dialog-banner { background-color: var(--navy-800); border-bottom: 0; }
+dialog .dialog-banner { color: var(--on-navy); }
+dialog .dialog-banner h2 { color: white; }
+dialog .dialog-banner p:not(.dialog-kicker) { color: var(--on-navy-mute); }
+dialog .dialog-banner .dialog-kicker { margin: 0 0 6px; color: var(--gold); font-size: var(--text-xs); font-weight: 500; letter-spacing: 3px; }
+dialog .dialog-banner .close-button, dialog .dialog-banner #login-close { border: 0; background: transparent; color: var(--on-navy); }
+dialog .dialog-banner .close-button:hover, dialog .dialog-banner #login-close:hover:not(:disabled) { background: transparent; color: white; }
+dialog .dialog-banner .refresh-button, dialog .dialog-banner .text-button { border-color: var(--on-navy-line); background: transparent; color: white; }
+dialog .dialog-banner .refresh-button:hover:not(:disabled), dialog .dialog-banner .text-button:hover:not(:disabled) { border-color: var(--on-navy); background: var(--on-navy-hover); color: white; }
+dialog .dialog-banner .primary-button { border-color: white; background: white; color: var(--navy-800); }
+dialog .modal-body > .modal-heading.dialog-banner { margin: -24px -24px 0; padding: 20px 24px; }
+dialog.login-dialog > .login-dialog-heading.dialog-banner { margin: -24px -24px 16px; padding: 18px 24px; }
+dialog.login-dialog > .login-dialog-heading.dialog-banner h2 { color: white; }
+@media (max-width: 600px) { dialog .modal-body > .modal-heading.dialog-banner { margin: -18px -18px 0; padding: 16px 18px; } }
+/* 站内确认框（AdminDialogs.confirm，替代浏览器自带的确认框）：顶部同款横幅写操作名和要确认的问题，下面是说明，底部取消和确认；
+   删除等不可恢复的操作确认按钮用红色 */
+.confirm-dialog { width: min(480px, calc(100vw - 32px)); padding: 0; border: 0; border-radius: var(--radius-md); background: var(--surface); color: var(--text); box-shadow: var(--shadow-dialog); }
+.confirm-dialog::backdrop { background: var(--backdrop); }
+.confirm-dialog .dialog-banner { padding: 18px 24px 16px; }
+.confirm-dialog .dialog-banner h2 { margin: 0; font-size: 17px; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; }
+.confirm-message { margin: 0; padding: 18px 24px 2px; color: var(--text-soft); font-size: var(--text-md); line-height: 1.8; white-space: pre-line; overflow-wrap: anywhere; }
+.confirm-actions { display: flex; justify-content: flex-end; gap: 10px; padding: 18px 24px 20px; }
+.danger-button { min-height: 38px; padding: 0 18px; display: inline-flex; align-items: center; border: 1px solid var(--danger); border-radius: var(--radius-sm); background: var(--danger); color: white; font: inherit; font-size: var(--text-md); font-weight: 600; cursor: pointer; white-space: nowrap; }
+.danger-button:hover { filter: brightness(.92); }
+.danger-button:focus-visible, .confirm-actions .refresh-button:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }

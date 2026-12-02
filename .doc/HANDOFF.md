@@ -2,7 +2,61 @@
 
 > 已讨论、暂不实施的想法记录在 [TODO.md](TODO.md)，接手时一并查看。
 
-## 当前交接：项目创建、模型配置改为列表页上的弹窗，不再单独占菜单（2026-12-02，纯前端，未提交）
+## 当前交接：全站弹窗统一主题横幅、确认框换成站内样式（2026-12-03，纯前端，未提交）
+
+- 用户要求：其他弹窗也加「查看信息」那种主题横幅，整体一个色调；删除这类确认框也美化。选了「深色主题横幅」和「8 处确认框全换」。
+- 横幅：`styles/components.css` 新增 `.dialog-banner`（深色底、`.dialog-kicker` 主题色小字写模块名、白色标题、浅色说明，横幅里的按钮改浅色描边、主按钮白底），各弹窗标题栏只加类名和一行小字，不改结构；普通弹窗与浏览器登录弹窗的标题栏用负外边距铺满。覆盖：浏览器登录、诊断方案编辑器、内容优化 3 个、发布记录详情、诊断任务 4 个、诊断报告的生成/证据/回答 3 个、模型配置、项目创建，以及脚本创建的人工接管窗口和导出报告里的「看回答」。诊断报告详情的标题栏不加（正文已有深色报告抬头，免得叠两条深色带）；项目「查看信息」原本就是同款横幅。深色配色在 `theme-preview.css` 用 `--dark-band`，横幅主按钮用配色按钮色。方案编辑器原有白底标题栏优先级相同，底色规则写成 `dialog .dialog-banner.dialog-banner` 压过它。
+- 确认框：`shared/dialog.js` 新增 `AdminDialogs.confirm({kicker,title,message,confirmText,cancelText,destructive})`，返回 Promise；顶部同款横幅，删除类确认按钮 `.danger-button` 红色、默认焦点在「取消」，ESC/取消/点外面都算不确认，关闭后从页面移除；深色配色下红按钮改深色字。替换的 8 处：删除项目、删除模型渠道、删除发布记录、诊断报告重跑（`RERUN_CONFIRM` 改为对象）、提示词载入旧版本、提示词切换（取消回到原提示词）、人工接管放弃、关窗前放弃填写内容（`guardForm`）。页面脚本里已无 `window.confirm`。
+- 公共关闭逻辑：`bind` 的关闭判断可以返回 Promise，ESC、浏览器取消事件、点外面一律先拦下，判断为真再关，等待期间重复操作只问一次；`guardForm.canClose` 改为异步，可注入询问替身；`models.js`、`project-smart-create.js` 的关闭按钮改为等结果再关。`dialog.js` 现在每个登录后页面都加载（人工接管在所有页面）。
+- 验证：前端单测 69 项全过（`dialog.test.cjs` 按新行为重写）；新增 `.test/confirm-dialog-check.js` 4 组全过；`project-smart-create-check`、`shared-pages-check` 改为点站内确认框；7 套浏览器回归全过、无脚本报错。默认、藏青金、船亿深色三种配色下 12 种弹窗截图拼成总览图逐张看过，另看了手机宽度和深色下的确认框；内容详情、预发布两个弹窗用替身数据没打开，未截图（与新建内容优化、发布记录详情是同一结构）。
+- 没验证的：真实后端数据下的各弹窗；人工接管窗口只用替身打开看过标题栏。
+- 长期记忆（用户放行后再写）：`modules/admin-ui.md` 的「页面构件」可加“弹窗标题栏统一用 `dialog-banner`、确认一律用 `AdminDialogs.confirm`”。
+
+## 当前交接：项目智能创建——只填名称和官网，模型推荐其余资料、用户点选后创建（2026-12-02，后端 + 页面，不改库，未提交）
+
+- 用户决定（2026-12-02）：在「＋ 创建项目」旁加「智能创建」按钮，与原窗口互相独立；用默认优先级最高的已启用渠道；**不联网**（沿用“内部任务一律不联网”）；推荐出来的候选**默认全选**；可多选，不满意的用「＋ 自定义」补充；**提示词写死在代码常量里**，不进「提示词管理」、不改库（用户认为没有调整空间，是 2026-11-19“提示词都放库表维护”约定的例外）。设计见 [项目数据-智能创建-详细设计](项目迭代/项目数据-智能创建-详细设计.md)。
+- 后端：新接口 `POST /projects/profile-suggestions`（`MgmtProjectInfoController.suggestProjectProfile` → `ProjectBusiness.suggestProjectProfile` → 新类 `ProjectProfileSuggestService`），只返回十个字段的候选，不写库。`ProjectBusiness` 先校验官网，再交给推荐服务。推荐服务只收 JSON 对象，逐字段去空白、去重、限条数，别名去掉项目名称本身，十个字段都空算失败；模型失败由控制器分成连接、超时、格式三类返回 502。新模型：`domain/model/ProjectProfileSuggestion`、`application/project/model/SuggestProjectProfileRequest`、`ProjectProfileSuggestionResponse`。
+- 提示词：`ProjectProfileSuggestService.PROMPT_TEMPLATE`（Java 文本块），名称和官网以 JSON 字符串填进末尾的 `{{projectName}}`、`{{websiteUrl}}`，用 `PromptTemplateRenderer.render` 一次扫描填充。最初做成了「提示词管理」里的一项（枚举、`001_init.sql` 初始模板、改库脚本），按用户要求已全部撤回：`PromptTemplateKey`、`001_init.sql`、`GeoPromptTemplateServiceTest`、能力列表「提示词管理」恢复原样，改库脚本和服务器执行文档已删除。
+- 页面：`projects.html` 标题右侧两个按钮「智能创建」（次要按钮）、「＋ 创建项目」；智能创建窗口的逻辑全在新文件 `project-smart-create.js`。同日用户要求改成聊天式一问一答（在“分步向导”与“聊天式”中选了聊天式，并选一次推荐全部）：先填名称官网点「继续」（回车同效），调用一次推荐后逐个提问，系统的话靠左、回答靠右带「修改」，必填三项至少选一项、其余可跳过，推荐失败可重试或自己填写，问完汇总后「创建项目」才可点，底部显示“已回答 N / 10”。对话按状态整段重画，状态写进带 name 的隐藏框供关窗确认；之后按用户要求做了过渡：每条消息带标识，只有新出现的消息播放进入动画（回答从右侧滑入，问题淡入上浮，候选依次淡入），确定后先显示「正在输入」三个点再出下一题（0.65 → 0.4 → 2026-12-03 用户觉得下一题弹得太快，改 0.8 秒，`THINKING_PAUSE`）；问题出场时框先淡入（0.35 → 0.5 秒，`--box-show`；中间试过用 SVG 描边沿外圈画框、上下两条线同时画，2026-12-03 用户要求去掉画线动画，相关代码已删），再按 0.05 秒一字打出问题（用户提议 0.2 秒，我按题长 8～22 字估算会太慢，先用 0.05 秒，`forms.css` 的 `--type-step` 一处可改），打完再出说明和候选卡片，全部用 CSS 延迟实现、不用计时器；聊天窗口填名称官网时只有内容那么高，点「继续」后用 0.6 秒平滑长到固定高度（88vh，窄屏 94vh，样式类 `chat-dialog expanded`，`EXPAND_DURATION`；前后高度由脚本量出后用内联高度过渡，结束即清除），之后对话变长时窗口不再长高、在屏幕中间上下跳，关窗重开回到小框；滚动跟随（浏览器自带的平滑滚动太快，2026-12-03 改为自己控制：0.9 秒三次缓入缓出，`SCROLL_DURATION`，新滚动取代旧的，用户自己滚动时停下），系统设置了减少动态效果时不放动画、不停顿；等待推荐时显示“{名称} 项目资料生成中”加三个跳动的点；窗口顶部说明和开场白后半句按用户要求去掉；用户回答气泡用主按钮的颜色，深色配色下在 `theme-preview.css` 里和主按钮一起改成亮色底。提交格式与原窗口一致，成功后派发 `project-created` 事件，`projects.js` 把原来创建成功后的刷新和提示抽成 `showCreatedProject` 两边共用；`projects.html` 增加加载 `shared/async.js`。候选的样式在 `styles/forms.css` 末尾（选中深色描边加勾，未选浅灰，勾的位置两种状态都占着、点选不跳动）。`forms.css` 版本改为 `20261202-chat1`，`theme-preview.css` 为 `20261202-chat1`（11 页），`projects.js` 为 `20261202-smart1`，`project-smart-create.js` 为 `20261202-chat1`。
+- 12-03 用户要求只留一个创建入口：「+ 创建项目」直接打开对话式窗口，「智能创建」按钮和原来手填 12 项的创建窗口删掉（`projects.html` 的 `#project-dialog`、`projects.js` 里对应的打开、提交、关闭保护代码一并删除，`showCreatedProject` 保留给 `project-created` 事件用）；模型不可用时走“不用推荐，自己填写”。`http-pages-check` 去掉手填窗口的三项检查，创建失败时提示原因、对话保留的检查补到 `project-smart-create-check`。
+- 同日（12-03）用户要求项目列表的「查看信息」也改成弹窗：原来在列表下方展开的 `#project-detail` 区块改为只读弹窗 `#project-detail-dialog`（`form-dialog` 样式，标题为项目名称，底部「关闭」，ESC/×/点外面直接关不确认），`projects.js` 的 `showDetail` 改为 `showModal`；`http-pages-check` 加了「查看信息弹窗」一项。随后用户嫌两列排版参差，先改为分组单列（圆点列表、标签），用户又嫌有 AI 味，最终改为传统后台的描述表（`DETAIL_FIELDS`，带边框的两列表格：左列浅底字段名、右列内容，多句按原样一句一行，别名竞品关键词用顿号连接，没填浅灰“未填写”），用户又嫌太普通、要加主题元素，顶部改为与诊断报告抬头同款的主题横幅（`.detail-banner`：深色底、主题色小字「项目档案」、白色大标题，细线下一排项目 ID、创建时间、官网；颜色全用配色变量，深色配色在 `theme-preview.css` 与 `.report-header` 同用 `--dark-band`）；打开时焦点放在正文上，右上角关闭按钮不再出现焦点框；描述表取消全站窄屏表格的 540px 最小宽度；样式在 `forms.css` 末尾 `.detail-*`。
+- 逐方法注释审计（Java）：
+
+| 方法 | 阶段数量与目的 | 方法说明 | 分段/编号 | 决策/兼容/生命周期说明 | 结果 |
+|---|---|---|---|---|---|
+| ProjectProfileSuggestService#suggestProfile | 四阶段：校验名称 → 填提示词常量 → 调模型 → 解析整理 | 通过：参数、返回、两类异常 | 通过：1～4 编号 | 通过：默认渠道不联网是用户确认；格式不对或全空整体失败，不返回空推荐冒充成功 | 通过 |
+| ProjectProfileSuggestService#createFieldLimits | 单阶段：各字段条数上限 | 通过 | 不适用：单阶段 | 不适用：无判断 | 通过 |
+| ProjectProfileSuggestService#validateProjectName | 单阶段：名称必填且不超长 | 通过：返回与异常 | 不适用：单阶段 | 通过：入口注释写明不合法时不调模型 | 通过 |
+| ProjectProfileSuggestService#parseSuggestion | 三阶段：解析对象 → 逐字段整理 → 全空判失败 | 通过 | 通过：1～3 编号 | 通过：别名去名称本身、全空按失败的原因 | 通过 |
+| ProjectProfileSuggestService#parseJsonObject | 两阶段：去围栏 → 解析并判类型 | 通过 | 通过：两段分段注释（审计时补上） | 通过：围栏只在包住整份时去、尾随文字视为没按要求回答 | 通过 |
+| ProjectProfileSuggestService#collectCandidates | 单阶段：逐条筛选去重限条数 | 通过：筛选规则写全 | 不适用：单阶段 | 通过：字段缺失给空列表、不影响其他字段的原因 | 通过 |
+| ProjectProfileSuggestion 紧凑构造与 copy | 单阶段：保存不可变副本 | 通过 | 不适用 | 通过：null 视为没有候选 | 通过 |
+| ProjectBusiness#suggestProjectProfile | 三阶段：校验官网 → 交给推荐服务 → 转接口输出 | 通过：参数、返回、两类异常 | 通过：1～3 编号 | 通过：官网不合法时不调模型、名称由推荐服务校验 | 通过 |
+| ProjectBusiness#toSuggestionResponse | 单阶段：显式转换 | 通过 | 不适用 | 不适用 | 通过 |
+| MgmtProjectInfoController#suggestProjectProfile | 单阶段：调用并记录完成 | 通过：业务资料不进日志 | 不适用 | 不适用 | 通过 |
+| MgmtProjectInfoController#suggestionFailed | 单阶段：按异常链归类 | 通过 | 不适用 | 通过：三类原因、其余（含没有可用渠道）用通用提示、统一 502、不透出原文 | 通过 |
+
+  两个改动到的类（`ProjectBusiness`、`MgmtProjectInfoController`）的类注释按模板改写；新类按模板写，提示词常量的例外写在推荐服务的类注释「约束」里。
+- 验证：
+  - Java：`ProjectProfileSuggestServiceTest`（新，6 项：默认渠道不联网、名称官网按 JSON 写入且提示词里不剩未填的变量、逐字段整理、条数上限、非对象拒绝、全空拒绝、名称不合法不调模型）、`ProjectBusinessTest`（新增 1 项）、`ProjectControllerTest`（新增 1 项：200、格式错 502），连同提示词管理、制题、项目删除和导入导出相关共 9 组 50 项全过（JDK 17，IDEA 自带 Maven，离线；改成常量后重跑）。
+  - 页面：新增 `.test/project-smart-create-check.js`，改成聊天式后重写，9 组检查全过（接口替身）；`http-pages-check`（改为在创建窗口内找输入框，否则会同时找到智能窗口的同名输入框）、`navigation-layout-check`、`shared-pages-check`、`diagnosis-lifecycle-check` 照常全过；前端单测 68 项全过；截图看过开场、推荐中、逐个提问、汇总、390 宽、船亿深色，无横向溢出、无脚本报错（390 宽时「修改」原来会折成两行，已改为不换行）。
+  - 文档链接检查 0 失效。
+- 没验证的：
+  - 真实模型的推荐效果和耗时（会产生费用，需用户同意或自己试）。
+  - 运行中的 8010（IntelliJ 调试模式启动）：页面文件已由编辑器同步，按钮能看到，但后端还是旧的，点「智能推荐」返回 405（用户截图）。在 IntelliJ 里重启后即可用，不需要改库。
+- 长期记忆待用户放行后更新：`modules/prompt-template.md` 的“库是唯一来源，代码里不留默认文字”要加上本例外（项目档案智能推荐的提示词写在代码常量）；`modules/llm.md` 不联网的内部任务清单可加上项目档案智能推荐。
+
+## 交接：弹窗打开时右上角 × 不再出现浏览器聚焦框（2026-12-03，纯前端，未提交）
+
+- 用户反馈（截图：内容优化记录「新建优化」）：弹窗右上角 × 上有个框，难看，要求全项目检查。
+- 原因（本机 Chrome 实测复现）：`showModal()` 把焦点交给窗口里第一个能聚焦的元素（× 或「关闭」「返回报告」）；上一次操作是键盘时（如按 ESC 关过一次窗口、键盘打开），浏览器在它上面画默认聚焦框，鼠标点开也一样。
+- 改法：打开时焦点不落到按钮上。需要填写的窗口落到第一个可填的输入框（新建内容优化 `autofocus` 在标题框；模型窗口 `models.js` 在 `showModal` 后聚焦，新增落渠道编码、编辑落渠道名称，与项目创建窗口一致）；查看、确认类窗口落到标题（`h2` 加 `tabindex="-1" autofocus`），`components.css` 新增 `dialog h2[tabindex="-1"]:focus { outline: none; }`，按 Tab 仍从标题后的按钮开始、键盘用户照常能看到聚焦框。覆盖：内容详情、预发布平台确认、发布记录详情、诊断任务四个窗口、诊断报告四个窗口、平台登录窗口、诊断方案「查看」（`diagnosis-plans.js` 原来聚焦「关闭」，改为标题）、导出网页里的证据和回答弹窗（`diagnosis-report-export.js`）。项目列表两个窗口原来就聚焦名称，人工接管窗口第一个是画面区域（有自己的聚焦样式），都没改。
+- 资源版本：`components.css` 11 页改为 `20261203-focus1`；`models.js`、`diagnosis-plans.js`、`diagnosis-report-export.js` 改为 `20261203-focus1`。另一会话同时在改 forms.css、project-smart-create.js（版本 `20261203-frame1`），这次没碰它们；projects.html、models.html、prompt-templates.html、project-info-import-export.html 只动了 components.css 版本那一行（models.html 另加 models.js 版本）。
+- 验证：会话草稿目录的焦点检查 19 项（先按 ESC 再打开，逐个窗口确认焦点位置、标题无框、Tab 能走到按钮）全过；反证：临时去掉标题框的 `autofocus`，焦点回到 × 且 `outline: auto`，与截图一致；导出网页实际下载后打开，「看证据」焦点在标题、无框，Tab 到「返回报告」；`http-pages-check`、`shared-pages-check`、`diagnosis-lifecycle-check`、`navigation-layout-check`（22 场景）、`markdown-view-check`、`project-smart-create-check` 全过，无脚本报错；前端单测 68 项全过。截图看过新建内容优化、发布记录详情。另一会话也用 18765 端口，我的检查改用 18799 端口跑。
+- 没验证的：Safari；运行中的 8010 上没点过（只改静态文件，刷新即可，不用重启）。
+- 没改（可另议）：用户主动按 Tab 到 × 时仍是浏览器默认聚焦框，如需统一成页面的聚焦样式可给 `.close-button:focus-visible` 加样式；诊断方案有未保存修改时关窗，会聚焦「继续编辑」按钮（有意为之，上一次是 ESC 时会出框）。
+
+## 交接：项目创建、模型配置改为列表页上的弹窗，不再单独占菜单（2026-12-02，纯前端；连同下面的表格调整已由用户提交为 d2ddf30）
 
 - 用户要求（2026-12-02）：项目创建不单独占菜单，改成弹窗；我推荐居中弹窗（沿用已有弹窗写法，不新做抽屉组件），用户同意，并要求模型配置一起改。
 - 结果：

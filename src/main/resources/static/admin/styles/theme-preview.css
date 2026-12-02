@@ -1045,9 +1045,14 @@
    深色版里 --navy-800、--navy-600 已改成浅色的文字色；原样式中少数把它们当底色的地方，在这里换成专用的底色变量 */
 @media screen {
     :root[data-theme$="-dark"] .sidebar { background: var(--dark-sidebar); }
-    :root[data-theme$="-dark"] .report-header { background-color: var(--dark-band); }
-    /* 主按钮、选中的子页签和登录方式：整页已经是深色，改用亮色底，才和周围分得开 */
+    :root[data-theme$="-dark"] .report-header, :root[data-theme$="-dark"] .detail-banner, :root[data-theme$="-dark"] .dialog-banner.dialog-banner { background-color: var(--dark-band); }
+    /* 横幅里的主按钮：深色版的 --navy-800 是浅色文字色，白底主按钮改用配色的按钮色 */
+    /* 确认框的红色按钮：深色版的 --danger 是浅红，白字看不清，改用深色字 */
+    :root[data-theme$="-dark"] .danger-button { color: var(--surface); }
+    :root[data-theme$="-dark"] dialog .dialog-banner .primary-button { border-color: var(--button-bg); background: var(--button-bg); color: var(--button-text); }
+    /* 主按钮、智能创建里“你的回答”气泡、选中的子页签和登录方式：整页已经是深色，改用亮色底，才和周围分得开 */
     :root[data-theme$="-dark"] .primary-button,
+    :root[data-theme$="-dark"] .chat-message.from-user,
     :root[data-theme$="-dark"] .report-subtab[aria-selected=true],
     :root[data-theme$="-dark"] .login-dialog button.selected,
     :root[data-theme$="-dark"] .login-dialog button.selected:hover:not(:disabled) { border-color: var(--button-bg); background: var(--button-bg); color: var(--button-text); }

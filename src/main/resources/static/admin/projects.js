@@ -1,29 +1,62 @@
 "use strict";
-/** 项目列表页：查询、查看、删除项目，以及在弹窗里创建项目。依赖 shared/http.js、dom.js、format.js、dialog.js。 */
+/** 项目列表页：查询、删除项目，「查看信息」窗口；「+ 创建项目」打开的对话式创建窗口在 project-smart-create.js（2026-12-03 原来手填的创建窗口已删）。依赖 shared/http.js、dom.js、format.js、dialog.js。 */
 (() => {
     const request = window.AdminHttp.requestJson;
     const error = document.getElementById("project-error");
     const showError = message => { error.textContent = message; error.hidden = !message; };
-    const {element, button, showMessage} = window.AdminDom;
+    const {element, button} = window.AdminDom;
     const time = window.AdminFormat.dateTime;
     let page = 0, keyword = "", loading = false;
     const rows = document.getElementById("project-rows");
     const previous = document.getElementById("previous-page");
     const next = document.getElementById("next-page");
-    const detail = document.getElementById("project-detail");
-    const labels = {id: "项目 ID", name: "项目／产品名称", websiteUrl: "官网或资料 URL", industry: "行业／品类", coreFeatures: "核心功能", targetAudience: "目标用户群体", aliases: "别名／品牌名", competitors: "主要竞品", targetMarket: "目标市场", targetLanguage: "目标语言", sellingPoints: "核心卖点", pricing: "价格说明", keywords: "目标关键词"};
+    const detailDialog = document.getElementById("project-detail-dialog");
+    // 「查看信息」逐项列出的资料：text 原样显示（多句的按原样一句一行），list 是数组、用顿号连成一段
+    const DETAIL_FIELDS = [["industry", "行业/品类", "text"], ["coreFeatures", "核心功能", "text"], ["targetAudience", "目标用户群体", "text"],
+        ["aliases", "别名/品牌名", "list"], ["competitors", "主要竞品", "list"], ["targetMarket", "目标市场", "text"], ["targetLanguage", "目标语言", "text"],
+        ["sellingPoints", "核心卖点", "text"], ["pricing", "价格说明", "text"], ["keywords", "目标关键词", "list"]];
+    /**
+     * 在「查看信息」弹窗里列出项目已保存的全部资料，只读（2026-12-03 用户要求改成弹窗；两列排版参差、分组加圆点和标签又嫌有 AI 味，
+     * 改为传统后台的描述表：左列字段名、右列内容；又嫌太普通，顶部加上和诊断报告抬头同款的主题横幅）。
+     * 横幅里是「项目档案」、项目名称，以及项目 ID、创建时间和官网；正文没填的写“未填写”。
+     * 打开时焦点放在正文上（可用键盘滚动），避免右上角关闭按钮出现焦点框。
+     */
     function showDetail(project) {
         document.getElementById("detail-name").textContent = project.name;
-        const fields = document.getElementById("detail-fields"); fields.replaceChildren();
-        for (const [key, label] of Object.entries(labels)) {
-            const group = document.createElement("div"), term = document.createElement("dt"), value = document.createElement("dd");
-            term.textContent = label; value.textContent = Array.isArray(project[key]) ? project[key].join("\n") || "未填写" : project[key] || "未填写";
-            group.append(term, value); fields.append(group);
-        }
-        detail.hidden = false; detail.scrollIntoView({behavior: "smooth", block: "start"});
+        const site = element("a", null, project.websiteUrl);
+        site.href = project.websiteUrl;
+        site.target = "_blank";
+        site.rel = "noopener noreferrer";
+        document.getElementById("detail-meta").replaceChildren(...[["项目 ID", project.id], ["创建时间", time(project.createdAt)], ["官网", site]]
+            .map(([label, value]) => {
+                const item = element("div");
+                const content = element("dd");
+                content.append(value);
+                item.append(element("dt", null, label), content);
+                return item;
+            }));
+        const table = element("table", "detail-table");
+        const body = element("tbody");
+        for (const [key, label, kind] of DETAIL_FIELDS) body.append(detailRow(label, kind === "list" ? (project[key] || []).join("、") : project[key]));
+        table.append(body);
+        document.getElementById("detail-fields").replaceChildren(table);
+        // 2026-12-03 用户要求「查看信息」也用弹窗，与创建窗口一致；只读，关窗不用确认
+        detailDialog.showModal();
+        const scroller = detailDialog.querySelector(".form-dialog-body");
+        scroller.scrollTop = 0;
+        scroller.focus();
+    }
+    /** @return {HTMLTableRowElement} 描述表的一行：左边字段名，右边内容；没填时是浅灰的“未填写” */
+    function detailRow(label, value) {
+        const row = element("tr");
+        const head = element("th", null, label);
+        head.scope = "row";
+        const text = typeof value === "string" ? value.trim() : "";
+        row.append(head, element("td", text ? null : "detail-empty", text || "未填写"));
+        return row;
     }
     async function loadProjects() {
-        loading = true; previous.disabled = true; next.disabled = true; showError(""); detail.hidden = true;
+        loading = true; previous.disabled = true; next.disabled = true; showError("");
         try {
             const result = await request(`/projects?page=${page}&size=20&keyword=${encodeURIComponent(keyword)}`);
             rows.replaceChildren(...result.items.map(projectRow));
@@ -58,8 +91,12 @@
     }
     /** 二次确认后删除项目及其全部诊断数据；执行中的任务和报告也会被删除，删除后回到当前页刷新。 */
     async function deleteProject(project, button) {
-        const message = `确定删除项目 #${project.id}（${project.name}）吗？\n将同时删除该项目的诊断方案、诊断任务、诊断结果、诊断报告和回答分析，执行中的任务和报告也会被删除，删除后无法恢复。\n如需保留，请先在“数据导入导出”中导出。`;
-        if (loading || !window.confirm(message)) return;
+        if (loading) return;
+        // 站内确认框（2026-12-03 替代浏览器自带的确认框）
+        const confirmed = await window.AdminDialogs.confirm({kicker:"删除项目", title:`确定删除项目 #${project.id}「${project.name}」？`,
+            message:"将同时删除该项目的诊断方案、诊断任务、诊断结果、诊断报告和回答分析，执行中的任务和报告也会被删除，删除后无法恢复。\n如需保留，请先在“数据导入导出”中导出。",
+            confirmText:"确认删除", destructive:true});
+        if (!confirmed) return;
         button.disabled = true; showError("");
         const notice = document.getElementById("project-success");
         try {
@@ -75,54 +112,18 @@
     });
     previous.addEventListener("click", () => { if (!loading && page > 0) { page--; loadProjects(); } });
     next.addEventListener("click", () => { if (!loading) { page++; loadProjects(); } });
-    document.getElementById("close-detail").addEventListener("click", () => { detail.hidden = true; });
+    for (const closer of detailDialog.querySelectorAll("[data-close-detail]")) closer.addEventListener("click", () => detailDialog.close());
+    window.AdminDialogs.bind([detailDialog], {canClose: () => true, onClose: () => {}});
 
-    // 创建项目弹窗：原来是单独的「项目创建」页面，2026-12-02 用户要求改成列表页上的弹窗，不再单独占菜单
-    const dialog = document.getElementById("project-dialog");
-    const form = document.getElementById("project-form");
-    const submit = document.getElementById("create-project");
-    let creating = false;
-    const guard = window.AdminDialogs.guardForm(form, () => creating);
-
-    /** 打开空白的创建窗口，记下此时的内容，关闭前据此判断有没有填过。 */
-    function openCreateDialog() {
-        guard.remember();
-        dialog.showModal();
-        form.elements.name.focus();
+    /** 新项目创建后：清空查询条件回到第一页刷新，并提示新项目的 ID。 */
+    async function showCreatedProject(saved) {
+        keyword = ""; page = 0; document.getElementById("keyword").value = "";
+        await loadProjects();
+        const notice = document.getElementById("project-success");
+        notice.textContent = `项目创建成功，项目 ID：${saved.id}`; notice.hidden = false;
     }
 
-    /** 提交创建：成功后关窗，清空查询条件回到第一页刷新，并提示新项目的 ID；失败时在窗口里提示原因，已填内容保留。 */
-    async function createProject(event) {
-        event.preventDefault();
-        if (creating) return;
-        creating = true; submit.disabled = true; submit.textContent = "正在创建…"; showMessage("project-form-error");
-        try {
-            const saved = await request("/projects", {method: "POST", body: JSON.stringify(readProject())});
-            creating = false;
-            dialog.close();
-            keyword = ""; page = 0; document.getElementById("keyword").value = "";
-            await loadProjects();
-            const notice = document.getElementById("project-success");
-            notice.textContent = `项目创建成功，项目 ID：${saved.id}`; notice.hidden = false;
-        } catch (failure) { showMessage("project-form-error", failure.message); }
-        finally { creating = false; submit.disabled = false; submit.textContent = "创建项目"; }
-    }
-
-    /** 读出表单内容；别名、竞品、关键词按行拆成列表，去掉空行。 */
-    function readProject() {
-        const project = Object.fromEntries(new FormData(form));
-        for (const field of ["aliases", "competitors", "keywords"]) {
-            project[field] = project[field].split(/\r?\n/).map(value => value.trim()).filter(Boolean);
-        }
-        return project;
-    }
-
-    document.getElementById("open-project-dialog").addEventListener("click", openCreateDialog);
-    form.addEventListener("submit", createProject);
-    // ×、取消、ESC、点窗口外面都走同一个判断：保存中不关，填过内容先确认；关掉即丢弃填写内容
-    for (const closer of dialog.querySelectorAll("[data-close-dialog]")) {
-        closer.addEventListener("click", () => { if (guard.canClose()) dialog.close(); });
-    }
-    window.AdminDialogs.bind([dialog], {canClose: guard.canClose, onClose: () => { form.reset(); showMessage("project-form-error"); }});
+    // 创建窗口（project-smart-create.js）创建成功后派发这个事件
+    document.addEventListener("project-created", event => showCreatedProject(event.detail));
     loadProjects();
 })();

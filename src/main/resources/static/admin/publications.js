@@ -217,7 +217,9 @@
     async function deleteContentPublishRecord(record) {
         const warning = record.publishStatus === "PUBLISHED" || record.publishStatus === "PRE_PUBLISHED"
             ? "平台上的草稿或文章仍会保留；删除后可能再次提交同一内容。" : "";
-        if (!window.confirm(`确定删除本地发布记录 #${record.id}（${record.platformDisplayName}）吗？\n${warning}此操作不会删除平台上的内容。`)) return;
+        const confirmed = await window.AdminDialogs.confirm({kicker:"删除发布记录", title:`确定删除本地发布记录 #${record.id}（${record.platformDisplayName}）？`,
+            message:`${warning}此操作不会删除平台上的内容。`, confirmText:"确认删除", destructive:true});
+        if (!confirmed) return;
         try {
             await requestJson(`/content-publish/detail/${record.id}`, {method: "DELETE"});
             await loadArticleOptions();

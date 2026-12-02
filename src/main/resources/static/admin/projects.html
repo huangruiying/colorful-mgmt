@@ -6,13 +6,13 @@
     <meta name="theme-color" content="#10233f">
     <title>项目列表 · 内容运营工作台</title>
     <link rel="stylesheet" href="./styles.css?v=20261130-font1">
-    <link rel="stylesheet" href="./styles/theme-preview.css?v=20261130-theme2">
+    <link rel="stylesheet" href="./styles/theme-preview.css?v=20261203-banner3">
     <script src="./shared/theme-preview.js?v=20261201-theme3"></script>
-    <script src="./shared/dom.js?v=20261201-dom1"></script>
-    <link rel="stylesheet" href="./styles/components.css?v=20261202-table2">
-    <link rel="stylesheet" href="./styles/forms.css?v=20261202-table2">
+    <script src="./shared/dom.js?v=20261203-column1"></script>
+    <link rel="stylesheet" href="./styles/components.css?v=20261203-column1">
+    <link rel="stylesheet" href="./styles/forms.css?v=20261203-banner1">
     <script src="./shared/navigation.js?v=20261202-dialog1" defer></script>
-    <script src="./shared/browser-takeover.js?v=20261201-dom1" defer></script>
+    <script src="./shared/browser-takeover.js?v=20261203-banner2" defer></script>
 </head>
 <body class="standard-page">
 <div class="app-shell">
@@ -20,47 +20,35 @@
     <div class="main-area">
         <header class="topbar"><div class="breadcrumb" aria-label="当前位置"></div><div class="topbar-label"></div></header>
         <main class="content">
-            <div class="page-heading"><div><h1>项目列表</h1><p class="page-description">集中查看项目基础资料，使用项目 ID 关联后续监测与分析任务。</p></div><button id="open-project-dialog" class="primary-button" type="button">＋ 创建项目</button></div>
+            <div class="page-heading"><div><h1>项目列表</h1><p class="page-description">集中查看项目基础资料，使用项目 ID 关联后续监测与分析任务。</p></div><button id="open-smart-project-dialog" class="primary-button" type="button">+ 创建项目</button></div>
             <section class="list-panel" aria-label="项目列表">
                 <div class="panel-heading"><div><h2>基础档案</h2><p id="project-total">正在加载…</p></div><form id="project-search" class="form-search"><label for="keyword" class="visually-hidden">项目名称</label><input id="keyword" maxlength="200" placeholder="按项目名称查询"><button class="refresh-button" type="submit">查询</button></form></div>
                 <p id="project-error" class="notice notice-error" role="alert" hidden></p>
                 <p id="project-success" class="notice notice-loading" role="status" hidden></p>
-                <div class="table-scroll"><table class="project-table nowrap-table"><thead><tr><th>项目 ID</th><th>项目／产品名称</th><th>行业／品类</th><th>官网／资料</th><th>创建时间</th><th>操作</th></tr></thead><tbody id="project-rows"></tbody></table></div>
+                <div class="table-scroll"><table class="project-table nowrap-table"><thead><tr><th>项目 ID</th><th>项目/产品名称</th><th>行业/品类</th><th>官网/资料</th><th>创建时间</th><th>操作</th></tr></thead><tbody id="project-rows"></tbody></table></div>
                 <div class="pagination"><span id="project-page">第 1 页</span><div><button id="previous-page" class="text-button" type="button">上一页</button><button id="next-page" class="text-button" type="button">下一页</button></div></div>
             </section>
-            <section id="project-detail" class="list-panel form-section" aria-label="项目资料" hidden><div class="panel-heading"><div><h2 id="detail-name">项目资料</h2><p>已保存的完整基础信息</p></div><button id="close-detail" class="text-button" type="button">收起</button></div><dl id="detail-fields" class="form-grid"></dl></section>
         </main>
     </div>
 </div>
-<dialog id="project-dialog" class="form-dialog" aria-labelledby="project-dialog-title">
-    <form id="project-form">
-        <div class="modal-heading"><div><h2 id="project-dialog-title">创建项目</h2><p>保存项目或产品的基础资料，后续监测与分析任务可直接关联项目。</p></div><button class="close-button" type="button" data-close-dialog aria-label="关闭">×</button></div>
-        <div class="form-dialog-body">
-<section class="form-dialog-section"><h3>基础信息</h3><p>以下五项为必填，作为后续监测与分析的基础资料。</p><div class="form-grid">
-<label class="form-field"><span>项目／产品名称 <em>必填</em></span><input id="name" name="name" placeholder="例如：迈极炫 MAGICSHINE" required maxlength="200" type="text"></label>
-<label class="form-field"><span>官网或资料 URL <em>必填</em></span><input id="websiteUrl" name="websiteUrl" placeholder="https://example.com" required maxlength="2048" type="url"></label>
-<label class="form-field"><span>行业／品类 <em>必填</em></span><input id="industry" name="industry" placeholder="例如：户外运动照明" required maxlength="200" type="text"></label>
-<label class="form-field form-field-wide"><span>核心功能 <em>必填</em></span><textarea id="coreFeatures" name="coreFeatures" placeholder="说明产品能解决哪些问题" required maxlength="5000" rows="3"></textarea></label>
-<label class="form-field form-field-wide"><span>目标用户群体 <em>必填</em></span><textarea id="targetAudience" name="targetAudience" placeholder="说明主要面向哪些人，以及他们的需求" required maxlength="5000" rows="3"></textarea></label>
-</div></section>
-<section class="form-dialog-section"><h3>补充信息</h3><p>补充品牌、竞品和市场信息，让后续分析更准确。</p><div class="form-grid">
-<label class="form-field"><span>别名／品牌名</span><textarea id="aliases" name="aliases" placeholder="每行一项，可填写简称和英文名" rows="3"></textarea></label>
-<label class="form-field"><span>主要竞品</span><textarea id="competitors" name="competitors" placeholder="每行一个竞品名称" rows="3"></textarea></label>
-<label class="form-field"><span>目标市场</span><input id="targetMarket" name="targetMarket" placeholder="例如：中国、北美" maxlength="200" type="text"></label>
-<label class="form-field"><span>目标语言</span><input id="targetLanguage" name="targetLanguage" placeholder="例如：中文、英语" maxlength="100" type="text"></label>
-</div></section>
-<section class="form-dialog-section"><h3>高级配置</h3><p>按需填写卖点、价格与目标关键词。</p><div class="form-grid">
-<label class="form-field"><span>核心卖点</span><textarea id="sellingPoints" name="sellingPoints" placeholder="说明产品的差异和优势" maxlength="5000" rows="3"></textarea></label>
-<label class="form-field"><span>价格说明</span><textarea id="pricing" name="pricing" placeholder="例如：免费版、每月 99 元、按用量计费" maxlength="2000" rows="3"></textarea></label>
-<label class="form-field"><span>目标关键词</span><textarea id="keywords" name="keywords" placeholder="每行一个希望监测的问题或关键词" rows="3"></textarea></label>
-</div></section>
-        </div>
-        <div class="form-dialog-footer"><p id="project-form-error" class="form-error" role="alert" hidden></p><button class="text-button" type="button" data-close-dialog>取消</button><button id="create-project" class="primary-button" type="submit">创建项目</button></div>
+<dialog id="project-detail-dialog" class="form-dialog" aria-labelledby="detail-name">
+    <div class="detail-banner"><p class="detail-banner-label">项目档案</p><h2 id="detail-name" class="detail-banner-title">项目资料</h2><dl id="detail-meta" class="detail-banner-items"></dl><button class="close-button" type="button" data-close-detail aria-label="关闭">×</button></div>
+    <div class="form-dialog-body" tabindex="-1"><div id="detail-fields" class="detail-sheet"></div></div>
+    <div class="form-dialog-footer"><button class="primary-button" type="button" data-close-detail>关闭</button></div>
+</dialog>
+<dialog id="smart-project-dialog" class="form-dialog chat-dialog" aria-labelledby="smart-project-title">
+    <form id="smart-project-form">
+        <div class="modal-heading dialog-banner"><div><p class="dialog-kicker">项目档案</p><h2 id="smart-project-title">智能创建项目</h2></div><button class="close-button" type="button" data-close-dialog aria-label="关闭">×</button></div>
+        <div class="form-dialog-body"><div id="smart-chat" class="chat-log" aria-live="polite"></div></div>
+        <input id="smart-snapshot" name="conversation" type="hidden" value="">
+        <div class="form-dialog-footer"><p id="smart-progress" class="chat-progress"></p><p id="smart-project-error" class="form-error" role="alert" hidden></p><button class="text-button" type="button" data-close-dialog>取消</button><button id="create-smart-project" class="primary-button" type="submit" disabled>创建项目</button></div>
     </form>
 </dialog>
 <script src="./shared/http.js?v=20261029-failure1"></script>
 <script src="./shared/format.js?v=20261201-time1"></script>
-<script src="./shared/dialog.js?v=20261202-dialog1"></script>
-<script src="./projects.js?v=20261202-dialog1"></script>
+<script src="./shared/async.js?v=20261017-lifecycle1"></script>
+<script src="./shared/dialog.js?v=20261203-confirm1"></script>
+<script src="./projects.js?v=20261203-banner2"></script>
+<script src="./project-smart-create.js?v=20261203-banner2"></script>
 </body>
 </html>

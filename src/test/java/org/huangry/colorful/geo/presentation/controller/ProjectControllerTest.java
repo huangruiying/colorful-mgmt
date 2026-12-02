@@ -3,6 +3,8 @@ package org.huangry.colorful.geo.presentation.controller;
 import org.huangry.colorful.geo.application.project.ProjectBusiness;
 import org.huangry.colorful.geo.infrastructure.common.model.PageResponse;
 import org.huangry.colorful.geo.application.project.model.ProjectInfoResponse;
+import org.huangry.colorful.geo.application.project.model.ProjectProfileSuggestionResponse;
+import org.huangry.colorful.geo.infrastructure.common.exceptions.LLMClientException;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.MockMvc;
@@ -44,6 +46,22 @@ class ProjectControllerTest {
         when(business.createProject(any())).thenThrow(new IllegalArgumentException("请填写项目名称"));
         mvc.perform(post("/projects").contentType("application/json").content("{}"))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.detail").value("请填写项目名称"));
+    }
+
+    /** 推荐资料返回各字段候选；模型返回格式不对时 502 并给出可操作的提示，不透出模型原文。 */
+    @Test
+    void shouldReturnSuggestionsAndExplainModelFailures() throws Exception {
+        var suggestion = new ProjectProfileSuggestionResponse();
+        suggestion.setIndustry(List.of("移动照明"));
+        when(business.suggestProjectProfile(any())).thenReturn(suggestion);
+        mvc.perform(post("/projects/profile-suggestions").contentType("application/json").content("{\"name\":\"Olight\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.industry[0]").value("移动照明"));
+
+        when(business.suggestProjectProfile(any())).thenThrow(
+                new LLMClientException("项目资料推荐结果格式不符合要求", new IllegalArgumentException("模型原文：抱歉")));
+        mvc.perform(post("/projects/profile-suggestions").contentType("application/json").content("{}"))
+                .andExpect(status().isBadGateway())
+                .andExpect(jsonPath("$.detail").value("模型返回的推荐格式不符合要求，请重试；多次失败可在模型列表调大该渠道的输出 token 上限"));
     }
 
     /** 删除成功返回无正文的 204，项目不存在返回 404 ProblemDetail。 */

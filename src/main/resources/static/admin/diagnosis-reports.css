@@ -1,7 +1,8 @@
 /* 诊断报告的详情窗口、各页签内容和导出网页；颜色、字号、圆角引用 styles.css 的设计变量。
    导出网页会把这里的规则原样带走，装饰图形只能写成内联的 SVG，不能引用外部图片文件。 */
-/* 报告列表（配合 components.css 的 .nowrap-table）：方案 / 项目可换行，但有最小宽度 */
-.report-table td:nth-child(2) { min-width:260px; white-space:normal; overflow-wrap:anywhere; }
+/* 报告列表（配合 components.css 的 .nowrap-table）：方案/项目可换行，但有最小宽度。
+   类名不能叫 report-table：报告详情里各页签的数据表格用的是 report-table */
+.report-list-table td:nth-child(2) { min-width:260px; white-space:normal; overflow-wrap:anywhere; }
 /* 详情窗口：接近全屏、高度固定，切换页签时窗口不跳动；正文区是暖白底，各段内容是白色卡片 */
 .report-detail-dialog { width:min(1320px,calc(100vw - 48px)); height:calc(100vh - 48px); max-height:calc(100vh - 48px); }
 .report-detail-dialog > .task-dialog-body { background:var(--page); }
@@ -33,6 +34,9 @@
 .report-table { min-width:640px; }
 .report-table th, .report-table td { padding:10px 16px; }
 .report-table td.metric, .report-table th.metric { text-align:right; white-space:nowrap; }
+/* 报告各页签的数据表格不把列挤窄（2026-12-03 用户截图里「类型」被挤成一字一行）：表头不换行，文字列由 table() 按内容分类，
+   样式见 components.css 的 cell-short/cell-long/cell-url；放不下时在外层 .table-scroll 里横向滚动 */
+.report-table th, .report-table .report-answer-column { white-space:nowrap; }
 .report-dimensions { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; }
 .report-dimension-list { min-width:0; padding:14px 16px; border:1px solid var(--line); border-radius:var(--radius-md); background:var(--surface); }
 .report-dimension-list h4 { margin:0 0 8px; color:var(--text); font-size:var(--text-md); }

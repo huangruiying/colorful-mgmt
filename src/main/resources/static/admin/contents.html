@@ -6,10 +6,10 @@
     <meta name="theme-color" content="#10233f">
     <title>内容优化记录 · 内容运营工作台</title>
     <link rel="stylesheet" href="./styles.css?v=20261130-font1">
-    <link rel="stylesheet" href="./styles/theme-preview.css?v=20261130-theme2">
+    <link rel="stylesheet" href="./styles/theme-preview.css?v=20261203-banner3">
     <script src="./shared/theme-preview.js?v=20261201-theme3"></script>
-    <script src="./shared/dom.js?v=20261201-dom1"></script>
-    <link rel="stylesheet" href="./styles/components.css?v=20261202-table2">
+    <script src="./shared/dom.js?v=20261203-column1"></script>
+    <link rel="stylesheet" href="./styles/components.css?v=20261203-column1">
     <link rel="stylesheet" href="./contents.css?v=20261126-navy5">
     <!-- 共用函数与调用方使用同一资源版本，避免浏览器混用缓存中的旧脚本。 -->
     <script src="./shared/http.js?v=20261029-failure1" defer></script>
@@ -23,7 +23,8 @@
     <script src="./contents.js?v=20261201-wrap1" defer></script>
     <link rel="stylesheet" href="./markdown-view.css?v=20261126-navy2">
     <script src="./shared/navigation.js?v=20261202-dialog1" defer></script>
-    <script src="./shared/browser-takeover.js?v=20261201-dom1" defer></script>
+    <script src="./shared/browser-takeover.js?v=20261203-banner2" defer></script>
+    <script src="./shared/dialog.js?v=20261203-confirm1" defer></script>
 </head>
 <body class="standard-page">
 <div class="app-shell">
@@ -40,7 +41,7 @@
                     <h1>内容优化记录</h1>
                     <p class="page-description">保存原文与优化稿；预发布时确认最终稿并选择目标平台。</p>
                 </div>
-                <button id="open-optimize" class="primary-button" type="button">＋ 新建优化</button>
+                <button id="open-optimize" class="primary-button" type="button">+ 新建优化</button>
             </div>
 
             <section class="list-panel" aria-labelledby="record-list-title">
@@ -66,8 +67,8 @@
 
 <dialog id="optimize-dialog" class="modal">
     <form id="optimize-form" class="modal-body">
-        <div class="modal-heading"><div><h2>新建内容优化</h2><p>使用默认安全策略；优化结果成功生成后自动入库。</p></div><button class="close-button" type="button" data-close="optimize-dialog" aria-label="关闭">×</button></div>
-        <label>标题 <input name="title" maxlength="200" required placeholder="请输入待发布标题"></label>
+        <div class="modal-heading dialog-banner"><div><p class="dialog-kicker">内容优化</p><h2>新建内容优化</h2><p>使用默认安全策略；优化结果成功生成后自动入库。</p></div><button class="close-button" type="button" data-close="optimize-dialog" aria-label="关闭">×</button></div>
+        <label>标题 <input name="title" maxlength="200" required placeholder="请输入待发布标题" autofocus></label>
         <label>优化前正文 <textarea name="content" rows="8" required placeholder="粘贴需要优化的正文"></textarea></label>
         <label>优化偏好（可选） <input name="optimizationPreference" maxlength="1000" placeholder="例如：面向新手，表达更清晰"></label>
         <p id="optimize-error" class="form-error" role="alert" hidden></p>
@@ -77,7 +78,7 @@
 
 <dialog id="detail-dialog" class="modal modal-wide">
     <div class="modal-body">
-        <div class="modal-heading"><div><h2 id="detail-title">内容详情</h2><p>原文、优化稿与各平台发布记录</p></div><button class="close-button" type="button" data-close="detail-dialog" aria-label="关闭">×</button></div>
+        <div class="modal-heading dialog-banner"><div><p class="dialog-kicker">内容优化</p><h2 id="detail-title" tabindex="-1" autofocus>内容详情</h2><p>原文、优化稿与各平台发布记录</p></div><button class="close-button" type="button" data-close="detail-dialog" aria-label="关闭">×</button></div>
         <div class="detail-columns"><section><h3>优化前正文</h3><div id="original-content" class="article-preview"></div></section><section><h3>模型优化稿</h3><div id="optimized-content" class="article-preview"></div></section></div>
         <div id="optimization-warnings" class="detail-note" hidden></div>
         <div id="optimization-citations" class="citation-list" hidden></div>
@@ -88,7 +89,7 @@
 
 <dialog id="platform-dialog" class="modal modal-wide">
     <div class="modal-body">
-        <div class="modal-heading"><div><h2>确认最终稿并选择预发布平台</h2><p id="platform-dialog-title">确认后才会创建逐平台发布记录和草稿。</p></div><button class="close-button" type="button" data-close="platform-dialog" aria-label="关闭">×</button></div>
+        <div class="modal-heading dialog-banner"><div><p class="dialog-kicker">预发布</p><h2 tabindex="-1" autofocus>确认最终稿并选择预发布平台</h2><p id="platform-dialog-title">确认后才会创建逐平台发布记录和草稿。</p></div><button class="close-button" type="button" data-close="platform-dialog" aria-label="关闭">×</button></div>
         <label>最终发布标题 <input id="publication-title" maxlength="200" required></label>
         <label>最终发布正文 <textarea id="publication-content" rows="10" required></textarea></label>
         <div class="platform-toolbar"><button id="select-all-platforms" class="text-button" type="button">全选可选平台</button><button id="clear-platforms" class="text-button" type="button">清空</button></div>

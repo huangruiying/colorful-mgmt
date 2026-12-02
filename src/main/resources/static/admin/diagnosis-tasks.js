@@ -201,8 +201,8 @@
         byId("restart-task").disabled = restarting;
         overview(byId("task-overview"), [["诊断方案", task.planName], ["关联项目", task.projectName], ["任务状态", labels[task.status]],
             ["诊断进度", (task.progress.succeeded + task.progress.failed) + " / " + task.progress.total],
-            ["成功 / 失败", task.progress.succeeded + " / " + task.progress.failed], ["创建时间", time(task.createdAt)],
-            ["开始 / 结束", time(task.startedAt) + " / " + time(task.finishedAt), true]]);
+            ["成功/失败", task.progress.succeeded + " / " + task.progress.failed], ["创建时间", time(task.createdAt)],
+            ["开始/结束", time(task.startedAt) + " / " + time(task.finishedAt), true]]);
         const channelValue = byId("result-channel").value;
         byId("result-channel").replaceChildren(new Option("全部渠道", ""));
         byId("channel-progress").replaceChildren();
@@ -321,9 +321,15 @@
             head.append(cell);
         });
         const body = table.createTBody();
+        // 两列的「配置项/冻结值」表按比例分宽；多列的表（诊断问题、Token 用量）按内容定类，免得来源、意图这些短列被长问题挤成一字一行
+        const kinds = headers.map((label, index) => headers.length > 2 ? window.AdminDom.columnClass(rows.map(values => displayValue(values[index]))) : "");
         rows.forEach(values => {
             const row = body.insertRow();
-            values.forEach(value => { row.insertCell().textContent = displayValue(value); });
+            values.forEach((value, index) => {
+                const cell = row.insertCell();
+                cell.textContent = displayValue(value);
+                if (kinds[index]) cell.className = kinds[index];
+            });
         });
         if (!rows.length) emptyRow(body, headers.length, "暂无数据");
         wrap.append(table);
@@ -360,7 +366,7 @@
         return Object.entries(value).flatMap(([key, item]) => {
             const parts = [...path, key];
             if (item && typeof item === "object" && !Array.isArray(item)) return usageRows(item, parts);
-            return [[parts.map(part => names[part] || part).join(" / "), item, parts.join(".")]];
+            return [[parts.map(part => names[part] || part).join("/"), item, parts.join(".")]];
         });
     }
     function openInformation(title, value, type) {

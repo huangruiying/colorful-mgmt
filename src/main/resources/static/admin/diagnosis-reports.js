@@ -26,7 +26,8 @@
     const contentStepStatusLabels = Object.freeze({PENDING:"未开始", RUNNING:"进行中", SUCCEEDED:"完成", FAILED:"失败", SKIPPED:"无需执行"});
     const contentStepStates = Object.freeze({PENDING:"idle", RUNNING:"running", SUCCEEDED:"done", FAILED:"failed", SKIPPED:"skipped"});
     // 已完成报告重跑前的确认文字
-    const RERUN_CONFIRM = "重跑期间报告不能查看，跑完会重新生成报告内容并替换现有内容。确定重跑吗？";
+    // 重跑前的确认：标题写问题，说明写后果；用站内确认框（2026-12-03 替代浏览器自带的确认框）
+    const RERUN_CONFIRM = {kicker:"重跑报告", title:"确定重跑吗？", message:"重跑期间报告不能查看，跑完会重新生成报告内容并替换现有内容。", confirmText:"确定重跑"};
     // 按模型筛选：空字符串为全部模型；只作用于按模型分行的表格，排行与清单是全部模型合计
     let modelFilter = "";
     // 各组子页签当前选中的项（⓪ 的视图与趋势指标、⑦ 的地域），按子页签组的名字记；切换模型筛选重绘后保持，打开另一份报告时清空
@@ -376,7 +377,7 @@
     /**
      * @param {string} text 按钮文字
      * @param {string} action 接口路径中的操作：rejudge、regenerate-content 或 skip-failures
-     * @param {string|null} confirmText 提交前需要确认时的提示，null 表示直接提交
+     * @param {object|null} confirmText 提交前需要确认时交给 AdminDialogs.confirm 的内容，null 表示直接提交
      * @param {boolean} primary 是否为主要操作
      * @return {HTMLElement} 操作按钮，提交期间禁用
      */
@@ -389,10 +390,11 @@
     /**
      * 提交重试、忽略失败继续或重跑：需要时先确认；提交成功后重新读取详情与列表，报告回到生成中时继续轮询；切到别的报告时不覆盖当前视图。
      * @param {string} action 接口路径中的操作
-     * @param {string|null} confirmText 需要确认时的提示，null 表示直接提交
+     * @param {object|null} confirmText 需要确认时交给 AdminDialogs.confirm 的内容，null 表示直接提交
      */
     async function runReportAction(action, confirmText) {
-        if (acting || (confirmText && !window.confirm(confirmText))) return;
+        if (acting) return;
+        if (confirmText && !await window.AdminDialogs.confirm(confirmText)) return;
         const owner = reportId;
         acting = true; showMessage("detail-error", ""); renderActions();
         try {

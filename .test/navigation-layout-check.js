@@ -30,7 +30,7 @@ async page => {
             if (name === "models" && width === 1440) await page.screenshot({path:"output/playwright/layout4-models-desktop.png", fullPage:true});
             if (name === "projects" && width === 390) {
                 // 项目创建是列表页上的弹窗，窄屏下截弹窗
-                await page.getByRole("button", {name:"＋ 创建项目", exact:true}).click();
+                await page.getByRole("button", {name:"+ 创建项目", exact:true}).click();
                 await page.screenshot({path:"output/playwright/layout4-form-mobile.png"});
                 await page.keyboard.press("Escape");
             }

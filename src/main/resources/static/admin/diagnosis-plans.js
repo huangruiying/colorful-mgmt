@@ -116,7 +116,7 @@
 
         document.body.classList.add("plan-dialog-open");
         editor.querySelector(".dialog-body").scrollTop = 0;
-        (viewOnly ? byId("close-editor") : form.elements.name).focus({preventScroll:true});
+        (viewOnly ? byId("editor-title") : form.elements.name).focus({preventScroll:true});
     }
     /** 换成要打开的方案：编辑状态和问题集合归位，清掉上一次的表单、提示、候选和放弃确认。 */
     function resetEditorState(id, detail, readonly) {

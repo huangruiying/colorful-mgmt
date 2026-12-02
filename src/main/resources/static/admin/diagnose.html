@@ -6,13 +6,14 @@
     <meta name="theme-color" content="#10233f">
     <title>诊断方案 · 内容运营工作台</title>
     <link rel="stylesheet" href="./styles.css?v=20261130-font1">
-    <link rel="stylesheet" href="./styles/theme-preview.css?v=20261130-theme2">
+    <link rel="stylesheet" href="./styles/theme-preview.css?v=20261203-banner3">
     <script src="./shared/theme-preview.js?v=20261201-theme3"></script>
-    <script src="./shared/dom.js?v=20261201-dom1"></script>
-    <link rel="stylesheet" href="./styles/components.css?v=20261202-table2">
-    <link rel="stylesheet" href="./diagnosis-plans.css?v=20261202-table2">
+    <script src="./shared/dom.js?v=20261203-column1"></script>
+    <link rel="stylesheet" href="./styles/components.css?v=20261203-column1">
+    <link rel="stylesheet" href="./diagnosis-plans.css?v=20261203-column1">
     <script src="./shared/navigation.js?v=20261202-dialog1" defer></script>
-    <script src="./shared/browser-takeover.js?v=20261201-dom1" defer></script>
+    <script src="./shared/browser-takeover.js?v=20261203-banner2" defer></script>
+    <script src="./shared/dialog.js?v=20261203-confirm1" defer></script>
 </head>
 <body class="diagnosis-page">
 <div class="app-shell">
@@ -29,7 +30,7 @@
                 <div class="plan-pagination"><button type="button" class="refresh-button" id="previous-page">上一页</button><span id="page-info"></span><button type="button" class="refresh-button" id="next-page">下一页</button></div>
             </section>
             <dialog class="list-panel plan-editor" id="editor" aria-labelledby="editor-title">
-                <div class="panel-heading"><div><h2 id="editor-title">创建方案</h2><p id="editor-description">生成候选供审核，确认后的问题才会保存到方案。</p></div><button type="button" class="refresh-button" id="close-editor" aria-label="关闭方案窗口">关闭</button></div>
+                <div class="panel-heading dialog-banner"><div><p class="dialog-kicker">诊断方案</p><h2 id="editor-title" tabindex="-1">创建方案</h2><p id="editor-description">生成候选供审核，确认后的问题才会保存到方案。</p></div><button type="button" class="refresh-button" id="close-editor" aria-label="关闭方案窗口">关闭</button></div>
                 <div id="discard-prompt" class="discard-prompt" role="alert" hidden>
                     <span>当前方案有未保存的修改，关闭将放弃这些修改。</span>
                     <div class="inline-controls"><button type="button" class="refresh-button" id="keep-editing">继续编辑</button><button type="button" class="text-button" id="discard-changes">放弃修改并关闭</button></div>
@@ -82,5 +83,5 @@
 <script src="./shared/http.js?v=20261029-failure1" defer></script>
 <script src="./shared/pagination.js?v=20261017-lifecycle1" defer></script>
 <script src="./shared/format.js?v=20261201-time1" defer></script>
-<script src="./diagnosis-plans.js?v=20261201-refactor1" defer></script>
+<script src="./diagnosis-plans.js?v=20261203-focus1" defer></script>
 </html>

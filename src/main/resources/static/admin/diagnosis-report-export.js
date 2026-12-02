@@ -134,8 +134,13 @@
     function exportDialog(id, title, note, content) {
         const dialog = element("dialog", "task-dialog task-answer-dialog");
         dialog.id = id;
-        const heading = element("div", "panel-heading"), text = element("div");
-        text.append(element("h2", null, title), element("p", "help", note));
+        // 主题横幅，与全站弹窗一致（2026-12-03）
+        const heading = element("div", "panel-heading dialog-banner"), text = element("div");
+        // 打开时焦点落在标题上，不落到「返回报告」上画默认聚焦框；标题不画框的样式在 components.css，随页面样式一起导出
+        const titleElement = element("h2", null, title);
+        titleElement.tabIndex = -1;
+        titleElement.autofocus = true;
+        text.append(element("p", "dialog-kicker", "诊断报告"), titleElement, element("p", "help", note));
         // 导出时页面按钮会被去掉，关闭入口用链接
         const close = element("a", "refresh-button", "返回报告");
         close.href = "#"; close.dataset.closeDialog = "";
