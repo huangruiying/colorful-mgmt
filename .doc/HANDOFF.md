@@ -2,6 +2,25 @@
 
 > 已讨论、暂不实施的想法记录在 [TODO.md](TODO.md)，接手时一并查看。
 
+## 当前交接：全站表格不挤、界面要求写进项目记忆（2026-12-03，纯前端 + 记忆，部分已随 98afaa6 提交）
+
+- **提交状态**：用户 01:22 的提交 98afaa6 带走了这次改动的一部分（报告视图、任务页、`components.css`、各页版本号已经调用 `AdminDom.columnClass`），但定义它的 `shared/dom.js` 和 `diagnosis-plans.css` 还没提交。只检出 98afaa6 时打开诊断报告或任务冻结配置会报 `columnClass is not a function`，`dom.js` 要尽快一起提交。
+
+- 起因：用户截图里诊断报告「引用与内容」的「类型」列被长网址挤成一字一行，要求全系统检查列表挤压并解决，再把整个对话的界面要求落到 `.claude`。
+- 改动：
+  - `shared/dom.js` 新增 `AdminDom.columnClass`：有网址的列 `cell-url`（任意处断开、保底 260px），超过 16 字的 `cell-long`（换行、保底 200px），其余 `cell-short`（不换行）；样式在 `styles/components.css`。
+  - 诊断报告各页签的 `table()` 改用它（原来报告里的同名逻辑删掉），报告表头不换行；报告列表的表格类名从 `report-table` 改成 `report-list-table`，免得和报告正文的表格样式串在一起。
+  - 诊断任务的「本轮冻结配置」「Token 用量」多列表（`detailTable`）也按内容定类、表头不换行，「诊断问题」表的来源、意图、品牌范围、语言、地域不再被挤成两行；两列的「配置项/冻结值」表不变。
+  - 诊断方案编辑器问题表的「语言」列 64 → 112px（候选表同步），放得下「英语（美国）」，编辑时输入框不再只有 52px。
+  - 资源版本：`dom.js`、`components.css` 11 页改为 `20261203-column1`；`diagnosis-report-view.js`、`diagnosis-reports.css`、`diagnosis-tasks.js/.css`、`diagnosis-plans.css` 同步改版本。
+- 记忆（用户这次明确要求）：`.claude/memory/modules/admin-ui.md` 新增弹窗、表格不挤、只读详情与文案符号、动效、项目智能创建五节，并按 12-01 交接把过时的「品牌船亿汇、没有 Logo、藏青金是唯一风格」改成现状（品牌「船亿」、侧栏 Logo、默认墨黑正红、品牌文字字样试用中）；`prompt-template.md` 记下智能创建提示词写死常量是唯一例外；`llm.md` 把项目资料推荐列入不联网的内部任务；`MEMORY.md` 索引补主题词。`能力列表/前端公共能力.md` 补 `shared/dom.js` 一行，弹窗约定从「已知待改」挪到「约束」并加表格约定。
+- 验证：
+  - 草稿目录的全站表格检查脚本（11 个列表页 + 任务明细、冻结配置、Token 用量、方案查看、方案编辑、项目信息 6 个弹窗，1024/1280/1440 三种宽度，共 51 个场景）：表头折行、短内容被挤、列宽不足 40px、输入框窄于 64px 都已没有。剩下 4 处提示是同一格上下两行的有意排法（如「发布 #10 / 优化记录 #9」），截图核对过；报告列表「状态」里的 `undefined` 是替身数据给了不存在的段名 `DONE`，真实报告只有 JUDGE、CONTENT 两段。
+  - 报告 8 个页签（含地域子页签，长网址长标题样例）1280/1440 两种宽度无挤压，截图看过「引用与内容」的链接表。
+  - 前端单测 69 项全过；浏览器回归 confirm-dialog、project-smart-create、http-pages、shared-pages、diagnosis-lifecycle、markdown-view、markdown-math、navigation-layout、项目导入导出冒烟全过，无脚本报错。
+  - `python3 .claude/scripts/check_context.py` 0 错误，检查器用例 13 项通过。
+- 没验证的：真实数据下的报告和任务页（只用了替身数据）；导出网页没单独打开看，导出会带上页面全部样式规则，新类在 `components.css` 里应一并带走。
+
 ## 当前交接：全站弹窗统一主题横幅、确认框换成站内样式（2026-12-03，纯前端，未提交）
 
 - 用户要求：其他弹窗也加「查看信息」那种主题横幅，整体一个色调；删除这类确认框也美化。选了「深色主题横幅」和「8 处确认框全换」。

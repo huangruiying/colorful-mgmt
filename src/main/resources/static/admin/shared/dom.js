@@ -52,5 +52,18 @@
         node.hidden = !text;
     }
 
-    window.AdminDom = Object.freeze({byId, element, button, showMessage});
+    /**
+     * 判断表格的一个文字列怎么排，免得长内容把短列挤成一字一行（2026-12-03 用户要求全站表格不挤）：
+     * 有网址的是链接列，在任意字符处可断；最长的值超过 16 个字的是长文字列，可以换行但保底宽度；其余（模型、类型、状态等）是短列，不换行。
+     * 对应样式在 styles/components.css 的 cell-url、cell-long、cell-short。
+     * @param {Array<*>} values 这一列各行的值
+     * @return {string} cell-url、cell-long 或 cell-short，作为这一列单元格的样式类
+     */
+    function columnClass(values) {
+        const texts = values.map(value => String(value ?? ""));
+        if (texts.some(text => /^https?:\/\//.test(text))) return "cell-url";
+        return texts.some(text => text.length > 16) ? "cell-long" : "cell-short";
+    }
+
+    window.AdminDom = Object.freeze({byId, element, button, showMessage, columnClass});
 })();
