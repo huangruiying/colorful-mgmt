@@ -2,6 +2,60 @@
 
 > 已讨论、暂不实施的想法记录在 [TODO.md](TODO.md)，接手时一并查看。
 
+## 当前交接：内容优化失败返回可读原因（2026-12-03，纯后端，未重启、未提交）
+
+- 起因：讨论「文章内容生成与平台适配」（已记入 [TODO.md](TODO.md)，用户确认素材源先接项目档案和诊断报告、平台版本人工逐个确认、生成不联网），第 0 步前置是内容优化失败时接口返回 500、不带原因，页面只能显示“请求失败（HTTP 500）”。用户确认按以下方案做。
+- 改动：
+  - `ContentOptimizeService`：4 处输入被拒（请求为空、正文为空、关键词堆砌、事实增强缺参考资料）改抛 `IllegalArgumentException`，经全局处理返回 400 带原因；模型调用失败、返回空正文仍抛 `ContentOptimizationException`。类注释按模板改写。
+  - `ContentOptimizationController.optimizationFailed`：`ContentOptimizationException` → 502，按异常链分出连接失败（SSL、Connect）、超时，其余沿用服务写的原因并提示检查优先级最高的已启用渠道；不透出远端原文，记一条 warn。
+  - `ContentOptimizationException` 类注释改为只表示“没拿到可用优化稿”。
+  - MCP：`optimize_content` 返回给 agent 的文字不变（两类异常都在原来的分支里原样返回），只把 `McpToolSupport` 两处注释改准；`McpWriteToolsTest` 的替身异常改成 `IllegalArgumentException`。`McpToolSupport` 工作区里原有的缩进、`register` → `buildTool` 改动不是本次所做，未动。
+  - 文档：能力列表「内容优化」核心类与「约束」补失败提示两类，「已知待改」删去该条；TODO 第 0 条勾掉。
+- 验证：
+  - 改前先跑新增的控制器测试，3 个 502 用例都以未处理的 `ContentOptimizationException` 报错（复现原问题）；400 用例改前已通过（全局处理本来就接 `IllegalArgumentException`）。
+  - 改后 `ContentOptimizationControllerTest` 7 项（新增 4）、`ContentOptimizationServiceTest` 9 项（新增“正文为空”1 项，2 项断言改为 `IllegalArgumentException`）、`McpWriteToolsTest` 7 项、`ContentOptimizationBusinessTest` 1 项全过。
+  - `mvn test` 全量 632 项，只有既有的 `LLMStrategyRouterTest.shouldRejectDisabledExactTaskChannel` 失败（与第 3 步基线 627 项相同，加本次新增 5 项）。
+  - 没在真实服务上验证：8010（PID 32978）未重启，仍是旧行为；`mvn test` 重新编译了它 classpath 里的 `target/classes`，已加载的类不受影响，重启后才生效。没调用真实模型。
+- 逐方法注释审计：
+
+| 方法 | 阶段数量与目的 | 方法说明 | 分段/编号 | 决策/兼容/生命周期说明 | 结果 |
+|---|---|---|---|---|---|
+| ContentOptimizeService#optimizeContent | 三阶段：校验 → 调模型并判空 → 组装结果 | 通过：@throws 分开写输入被拒、模型失败、提示词未配置 | 通过：1～3 编号 | 通过：补“空正文不能当成功保存、按模型失败处理”；引用只透传已有 | 通过 |
+| ContentOptimizeService#validateOptimizationRequest | 单阶段：请求与正文非空 | 通过：补 @throws | 不适用：单阶段 | 不适用：只有非空判断，“不调用模型”写在入口 | 通过 |
+| ContentOptimizeService#resolveOptimizationStrategies | 单阶段：默认策略、去重、拒绝对照策略 | 通过：补 @throws | 不适用：单阶段 | 通过：默认组合不新增事实、关键词堆砌只作对照，写在方法说明 | 通过 |
+| ContentOptimizeService#validateReferenceRequirement | 单阶段：事实增强必须带参考资料 | 通过：补 @throws | 不适用：单阶段 | 通过：方法说明写明要可核验的证据输入 | 通过 |
+| ContentOptimizationController#optimizationFailed | 单阶段：按异常链归类并返回 502 | 通过：参数、返回 | 不适用：单阶段 | 通过：连接、超时识别，其余沿用服务原因，不透出远端原文，统一 502 | 通过 |
+| McpToolSupport#callTool | 四阶段（未变）：执行 → 业务拒绝 → 模型失败 → 其他异常 | 通过（未改） | 通过：1～4 编号，只改第 2 段注释 | 通过：第 2 段写明三类原因都是业务写死的中文 | 通过 |
+
+  类注释：`ContentOptimizeService`、`ContentOptimizationException` 按模板改写；`ContentOptimizationController` 补「负责」「核心入口」各一条；`McpToolSupport`「负责」一条拆成两条。
+- 复核：没有新增模型；异常映射留在 Controller，与项目约定一致；服务用 `IllegalArgumentException` 表达输入被拒，与制题、项目资料推荐一致。非阻塞：按异常链分类模型失败的代码现在有 4 份（项目、方案、内容优化 3 个控制器和 `McpToolSupport`），各自文案不同，暂不合并；`ContentOptimizationException` 放在 `infrastructure/common/exceptions` 却由领域服务抛出，是原有位置，未动。
+- 下一步：用户决定何时重启 8010；TODO「文章内容生成与平台适配」第 4 条（页面开放策略和参考资料）改动小，可接着做。
+
+## 当前交接：MCP 服务第 3 步——7 个写工具，首批共 23 个工具（2026-12-03，纯后端、无页面改动，8010 已重启为 PID 32978，未提交）
+
+- 新增写工具：`create_project`、`save_diagnosis_plan`（不带 planId 新建、带 planId 整份覆盖）、`start_diagnosis_task`、`restart_diagnosis_task`、`create_diagnosis_report`、`continue_diagnosis_report`（`action` 三选一：REJUDGE_FAILED / REGENERATE_CONTENT / SKIP_FAILURES）、`optimize_content`。全部只调用已有 Business，现有接口、页面不改。
+- 每个工具带 MCP 标注：只读工具 `readOnlyHint=true`；写工具 `readOnlyHint=false`，覆盖或清除已有数据的三个另标 `destructiveHint=true`。写工具返回的任务去掉快照、报告去掉内容；会产生模型费用的写工具在说明里写明调用次数或费用。`ContentOptimizationException` 的原因原样交给 agent。
+- 验证：`mvn test` 627 项，只有既有的 `LLMStrategyRouterTest` 失败；新增 `McpWriteToolsTest` 7 项全过。8010 重启（85816 → 32978）后写工具真实回归 10 项全过（新建项目、新建并覆盖方案真实写入；其余 5 个写工具只走业务拒绝路径，日志确认 0 次模型调用），只读工具 16 项、鉴权 16 项回归全过，见 [测试报告](../.test/20261126_area_diagnosis/20261126_area_diagnosis_20261203114932-测试报告.md)。测试数据保留：项目 id=20（“MCP回归测试项目（可删除）”）、方案 id=32、令牌 id=6～8（已吊销）。
+- 注意：两步之间电脑休眠数小时，旧实例休眠中数据库连接断开、后台轮询记了两条连接错误，不影响数据；关闭时两个后台线程池 30 秒内未停，随后自行退出。
+- 已知缺口：`save_diagnosis_plan` 要测试渠道 ID，列出模型渠道的工具在第二批，目前只能从已有方案取。下一步：用户在页面验证令牌新建与吊销；补能力列表「MCP 工具服务」；第二批工具（模型渠道只读、建草稿等）待用户确认。
+
+## 交接：MCP 服务第 2 步——首批只读工具共 16 个（2026-12-03，纯后端，未提交）
+
+- 新增 15 个工具，连同 `list_projects` 共 16 个：`suggest_project_profile`；`list_diagnosis_plans`、`get_diagnosis_plan`、`generate_diagnosis_questions`、`localize_diagnosis_questions`；`list_diagnosis_tasks`、`get_diagnosis_task`、`list_diagnosis_task_results`；`list_diagnosis_reports`、`get_diagnosis_report`；`list_optimized_contents`、`get_optimized_content`、`list_publish_platforms`、`list_publish_records`；`list_platform_login_statuses`。代码在 `presentation/mcp/` 的 6 个工具类，加上新的 `application/login/PlatformBrowserLoginBusiness`。
+- 相对方案的调整：导出项目不做（几 MB、迁移用）；新增 3 个列表工具供 agent 取得 ID；报告按部分读取（默认 5 个部分，真实报告约 1.3 万字，整份最大约 20 万字）；任务详情默认不带快照；发布记录列表不带正文；单条诊断结果详情不做。三个调模型的工具在说明里写明有费用、耗时长，模型失败归成固定提示。详见方案「首批工具」表下的说明和 [验收](项目迭代/全局-MCP工具服务-验收.md)「第 2 步」。
+- 验证：`mvn test` 620 项，只有既有的 `LLMStrategyRouterTest` 那 1 项失败；新增 9 项全过。8010 重启后（80419 → 85816，命令同第 1 步）真实回归：只读工具 16 项、第 1 步鉴权 16 项全过，见 [测试报告](../.test/20261126_area_diagnosis/20261126_area_diagnosis_20261203024406-测试报告.md)；测试令牌 id=3、4、5 已吊销保留。三个调模型的工具没在真实服务上调用（有费用）。
+- 下一步：第 3 步写工具（新建项目、保存方案、发起诊断、重跑、生成报告、继续报告、优化文章），需用户点头再做；能力列表补「MCP 工具服务」。
+
+## 交接：MCP 服务第 1 步——令牌表、「MCP 令牌」页、`/mcp` 入口和 `list_projects`（2026-12-03，后端 + 页面 + 改库脚本，本机已改库，未提交）
+
+- 用户决定（2026-12-03）：把后台功能做成 MCP 工具给 agent 调用；用官方 MCP Java SDK 在本服务内挂 `/mcp`（方案 B），**暂不升级 Spring Boot**、不用 Spring AI；平台登录操作不做，只开放只读的登录状态查询；只有一个管理员、共用一份数据，不分用户或租户；令牌存表，可建多个、各自吊销，**永不过期**，**只有一种令牌**（对外开放的工具都能用）；`/mcp` 链不做跨站令牌校验；建草稿工具放第二批。方案见 [全局-MCP工具服务-方案](项目迭代/全局-MCP工具服务-方案.md)，结果与逐方法审计见 [验收](项目迭代/全局-MCP工具服务-验收.md)。
+- 改动：`pom.xml` 加 `mcp-core`、`mcp-json-jackson2` 2.2.0（Boot 管理下 Jackson 2.15.3、Reactor 3.6.0 实测可用）；新表 `geo_mcp_access_token`（`001_init.sql` + [改库脚本](项目迭代/全局-MCP访问令牌-改库.sql) + [服务器执行](项目迭代/全局-MCP访问令牌-服务器执行.md)，README 改库顺序第 5 步）；后端 `presentation/mcp/`（过滤链、令牌过滤器、MCP 服务配置、工具共用包装、`ProjectMcpTools`）、`MgmtMcpAccessTokenController`、`application/mcp/`、`domain/service/mcp/McpAccessTokenService`、`infrastructure/repository/GeoMcpAccessTokenRepository`（项目第一个持久化能力，命名待用户确认）；页面 `mcp-access-tokens.html/js/css`，导航「基础配置 → MCP 令牌」，12 个页面的 `navigation.js` 版本改为 `20261203-mcp1`。`AdminSecurityConfig` 未改。
+- 验证：`mvn test` 611 项，只有既有的 `LLMStrategyRouterTest.shouldRejectDisabledExactTaskChannel` 失败（`LLMStrategyRouter.query(request, channel)` 不检查渠道停用，与本次无关，未处理）；新增 20 项全过，含两条过滤链并存与经真实 MCP 传输调用工具；前端单测 70 项全过；草稿目录的页面检查 8 项全过并看过截图。
+- 运行实例（用户授权）：本机库 `colorful_geo` 已建 `geo_mcp_access_token`；原 IntelliJ 调试实例 PID 34161 已正常停止，8010 改由命令行启动（最新为第 3 步的 PID 32978），**不在 IntelliJ 调试器下**（`java -Dfile.encoding=UTF-8 -cp target/classes:<mvn 运行时依赖> org.huangry.colorful.geo.GeoBoot`，日志在会话草稿目录，重启机器或下次用 IntelliJ 启动前先停掉它）。`/mcp` 真实回归 16 项通过，见 [测试报告](../.test/20261126_area_diagnosis/20261126_area_diagnosis_20261203022525-测试报告.md)，测试令牌 id=1、2 已吊销保留。
+- 用户确认 Repository 命名可以（2026-12-03）。用户提出“启动自检、少表自动创建”，方案待确认后再做。
+- 未验证：管理页新建、吊销令牌（需登录，等用户在页面上点一次）；真实 agent 连接。之后补能力列表「MCP 工具服务」，再做第 2 步（其余首批只读工具）。
+- 仍待用户确认：要接哪个 agent；`/mcp` 是否对公网开放（公网必须 HTTPS）；`application.yml` 第 15 行注释里有后台明文密码（11-01 方案已记），本次排查时被部分显示在工具输出里，未复述、未使用，是否删除由用户决定。
+
 ## 当前交接：全站表格不挤、界面要求写进项目记忆（2026-12-03，纯前端 + 记忆，部分已随 98afaa6 提交）
 
 - **提交状态**：用户 01:22 的提交 98afaa6 带走了这次改动的一部分（报告视图、任务页、`components.css`、各页版本号已经调用 `AdminDom.columnClass`），但定义它的 `shared/dom.js` 和 `diagnosis-plans.css` 还没提交。只检出 98afaa6 时打开诊断报告或任务冻结配置会报 `columnClass is not a function`，`dom.js` 要尽快一起提交。
