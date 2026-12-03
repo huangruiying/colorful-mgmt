@@ -98,8 +98,18 @@ class ContentOptimizationServiceTest {
     }
 
     @Test
+    void 正文为空时应按输入错误拒绝且不调用模型() {
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
+                () -> contentOptimizationService.optimizeContent(new ContentOptimizationRequest(
+                        "   ", "改善表达流畅度", List.of(), List.of())));
+
+        assertEquals("待优化正文不能为空", exception.getMessage());
+        verify(llmClient, never()).query(anyString());
+    }
+
+    @Test
     void 事实增强策略缺少参考资料时应拒绝调用模型() {
-        ContentOptimizationException exception = assertThrows(ContentOptimizationException.class,
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
                 () -> contentOptimizationService.optimizeContent(new ContentOptimizationRequest(
                         "原始正文",
                         "突出有来源的统计数据",
@@ -129,7 +139,7 @@ class ContentOptimizationServiceTest {
 
     @Test
     void 关键词堆砌策略应拒绝生成发布内容() {
-        ContentOptimizationException exception = assertThrows(ContentOptimizationException.class,
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
                 () -> contentOptimizationService.optimizeContent(new ContentOptimizationRequest(
                         "原始正文",
                         "突出内容重点",
