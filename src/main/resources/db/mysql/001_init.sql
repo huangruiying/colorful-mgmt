@@ -411,3 +411,16 @@ CREATE TABLE IF NOT EXISTS geo_diagnosis_report_result_analysis (
     CONSTRAINT chk_diagnosis_report_result_analysis_status CHECK (status IN ('PENDING','SUCCEEDED','FAILED')),
     CONSTRAINT chk_diagnosis_report_result_analysis_sentiment CHECK (brand_sentiment IS NULL OR brand_sentiment IN ('POSITIVE','NEUTRAL','NEGATIVE'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='诊断报告中对每条采样结果的分析';
+
+-- MCP 访问令牌（2026-12-03 用户确认）：agent 调用 /mcp 时在请求头携带；可建多个、各自吊销，永不过期；只存哈希不存明文
+CREATE TABLE IF NOT EXISTS geo_mcp_access_token (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '令牌 ID',
+    token_name VARCHAR(64) NOT NULL COMMENT '令牌名称，写明给谁用，如“本机 Cursor”',
+    token_hash CHAR(64) NOT NULL COMMENT '令牌明文的 SHA-256（十六进制小写），不保存明文',
+    token_prefix VARCHAR(16) NOT NULL COMMENT '令牌明文的前 12 位，列表里辨认用',
+    last_used_at DATETIME(3) NULL COMMENT '最后一次通过校验的时间，同一令牌一分钟内最多更新一次',
+    revoked_at DATETIME(3) NULL COMMENT '吊销时间，非空表示已吊销；令牌不过期，只能手动吊销',
+    created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_mcp_access_token_hash (token_hash)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='MCP 访问令牌：agent 调用 /mcp 时携带，只存哈希';

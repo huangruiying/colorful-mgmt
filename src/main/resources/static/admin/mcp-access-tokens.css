@@ -1,0 +1,11 @@
+/* MCP 令牌页：令牌名称列的换行、令牌明文与 agent 配置示例的显示、复制按钮的排列。颜色、字号引用 styles.css 的设计变量。 */
+.token-table td:first-child { min-width: 160px; max-width: 320px; white-space: normal; overflow-wrap: anywhere; }
+.token-reveal { display: flex; flex-direction: column; gap: 10px; padding: 16px 24px 22px; }
+.token-reveal > .refresh-button { align-self: flex-start; }
+.token-copy-row { display: flex; gap: 10px; align-items: stretch; }
+.token-value { flex: 1 1 auto; min-width: 0; padding: 8px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
+    background: var(--surface-sunken); color: var(--text); font: var(--text-sm)/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.token-config { margin: 0; padding: 14px 16px; border-radius: var(--radius-md); background: var(--surface-sunken); color: var(--text);
+    font: var(--text-sm)/1.7 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.token-copy-status { margin: 0 24px 18px; color: var(--text-mute); font-size: var(--text-sm); }
+.token-copy-status[hidden] { display: none; }

@@ -26,7 +26,8 @@
             {file:"project-info-import-export.html", title:"数据导入导出"},
             {file:"models.html", title:"模型列表"},
             {file:"prompt-templates.html", title:"提示词管理"},
-            {file:"browser-login.html", title:"浏览器登录管理"}
+            {file:"browser-login.html", title:"浏览器登录管理"},
+            {file:"mcp-access-tokens.html", title:"MCP 令牌"}
         ]}
     ];
 
