@@ -8,6 +8,8 @@
 
 以下记录本项目实际采用的分层职责；模型目录与跨层调用统一遵守 [通用模型归属规范](../rules/engineering.md#模型归属)。当前实现未完成全面整改，不能把规范生效当成代码已迁移。
 
+工程在 2026-12-05 拆成聚合工程，包名改为“模块名在前”：下面和通用规范里的路径都相对各子工程自己的包 `org.huangry.colorful.geo.<模块>`；控制器全部在 boot 子工程。哪个类放哪个子工程见 [聚合工程划分与放置约定](module-layout.md)。
+
 ```text
 presentation/controller：HTTP 接收、响应与错误映射
 application/*Business：组织完整用例、决定跨 Service 的执行顺序、分页输入和接口模型转换
@@ -21,7 +23,7 @@ infrastructure/client：外部协议、平台及浏览器适配
 - 领域 Service 之间禁止互相调用，包括同模块、跨模块与单向调用；需要另一领域能力时，由 Business 分别调用并传递结果。不能借中间转发类、事件或回调绕开这一边界；此处限制的是领域 Service，领域 Service 调用基础设施持久化能力不属于被禁的领域服务互调，不按类名是否带 Service 判断所属层。
 - 后台任务也统一经过 application 层，由 Business 或应用执行器组织用例；Worker、定时触发器和消息消费入口只负责领取、调度及执行生命周期，不直接组织领域业务步骤。应用执行器可按已确认的用例边界协调多个领域 Service，领域 Service 互调限制仍按上一条执行。
 - 共享业务规则协作者与接口定义采用 [通用开发规范](../rules/engineering.md) 的要求；不能因协作者不叫 Service 就借其绕过领域调用边界，也不因触发方式不同复制一套业务规则。
-- 业务规则协作者放在 `domain/service/<业务>/` 下，按实际职责命名，如 `ChannelAvailabilityPolicy`（仅演示命名形式，不代表已有该类）；不另设 `domain/policy/`。协作者的数据模型仍按通用模型归属规范统一放 `domain/model/`，不在 service 下另建 model 或用内部业务 DTO 绕过要求。
+- 业务规则协作者放在所属子工程的 `domain/service/` 下，按实际职责命名，如 `ChannelAvailabilityPolicy`（仅演示命名形式，不代表已有该类）；不另设 `domain/policy/`。协作者的数据模型仍按通用模型归属规范统一放 `domain/model/`，不在 service 下另建 model 或用内部业务 DTO 绕过要求。
 - 领域 Service 不直接调用 DAO 或继承 ORM 持久化基类；DAO 调用和数据库实体的内部存储映射收在基础设施持久化能力内。领域与基础设施契约的转换仍按通用模型归属规范执行，不要求基础设施引用领域模型。
 - 2026-11-22 用户确认采用 [通用事务与外部调用规范](../rules/engineering.md#事务与外部调用)，事务归属、HTTP 拆分及恢复边界只在该处维护。
 - 上述职责是确认后的目标约束，既有代码是否符合须按实际改动范围检查；本次不迁移业务实现，也不代表可靠任务或 outbox 已实现。
@@ -67,22 +69,22 @@ infrastructure/client：外部协议、平台及浏览器适配
 ## 列表与分页
 
 - 跨能力的列表、详情查询严格由 Business 分别调用各领域 Service 批量读取，再组装接口输出；不以只读、复杂聚合或联表效率为由，让 Business 直接调用基础设施查询能力，也不让单个领域 Service 绕过其他领域能力读取其数据。领域 Service 仍通过各自基础设施持久化能力查询；批量结果按业务标识关联，避免逐条调用形成 N+1 查询。
-- 所有分页列表接口统一返回 `infrastructure/common/model/PageResponse<T>`（`items`、`total`、`page`、`size`），不再为每个模块新建 `XxxPage`。
-- 分页参数统一用 `infrastructure/common/model/PageQuery`：Business 用接口入参 `new PageQuery(page, size[, keyword])` 构造，构造时校验页码从 0 开始、`size` 为 1～100、关键词去空白且最多 200 字，空白视为未填写；不再各自写校验。领域 Service 接收 `PageQuery`，由基础设施持久化能力使用 `.last(pageQuery.limitClause())` 或 `offset()` 实现分页，领域 Service 不直接操作 ORM。Business 在接口输出边界用 `pageQuery.toResponse(items, total)` 组装结果；列表和总数使用同一筛选条件，跨能力组装不能在分页后追加筛选或排序而造成总数、顺序与分页语义不一致。
+- 所有分页列表接口统一返回 common 子工程的 `common/model/PageResponse<T>`（`items`、`total`、`page`、`size`），不再为每个模块新建 `XxxPage`。
+- 分页参数统一用 common 子工程的 `common/model/PageQuery`：Business 用接口入参 `new PageQuery(page, size[, keyword])` 构造，构造时校验页码从 0 开始、`size` 为 1～100、关键词去空白且最多 200 字，空白视为未填写；不再各自写校验。领域 Service 接收 `PageQuery`，由基础设施持久化能力使用 `.last(pageQuery.limitClause())` 或 `offset()` 实现分页，领域 Service 不直接操作 ORM。Business 在接口输出边界用 `pageQuery.toResponse(items, total)` 组装结果；列表和总数使用同一筛选条件，跨能力组装不能在分页后追加筛选或排序而造成总数、顺序与分页语义不一致。
 - 列表行只给列表用时建行类，命名 `XxxPageItem`（如 `ContentOptimizationRecordPageItem`）；模型所属层按通用规范确定；与创建、详情共用同层同职责模型时可复用，不为列表再复制一份。
 - 列表方法注释直白写“XX列表（分页）查询，可按 X 筛选”；不用“摘要”指代列表行，不在不负责的层写“避免加载正文”等说明。
 
 ## 接口异常响应
 
 - 不引入 BizException 或新的业务错误码响应信封。所有接口出错统一返回 Spring `ProblemDetail`，前端读取 `detail` 字段展示原因，不再返回 `{"message": ...}` 等自定义结构。
-- `IllegalArgumentException → 400`、`NoSuchElementException → 404` 由 `presentation/controller/GlobalExceptionHandler` 统一处理并记 warn 日志，各 Controller 不再重复编写。
+- `IllegalArgumentException → 400`、`NoSuchElementException → 404` 由 boot 子工程的 `boot/presentation/controller/GlobalExceptionHandler` 统一处理并记 warn 日志，各 Controller 不再重复编写。
 - 含模块语义的映射（如发布记录 `IllegalStateException → 409`、诊断模块存储失败 500、`LLMClientException` 的提示文案、渠道编码重复 409）留在对应 Controller，Controller 内处理优先于全局处理。
 - Controller 单测使用 `standaloneSetup` 时需 `.setControllerAdvice(new GlobalExceptionHandler())`，否则 400/404 断言不生效。
 
 ## 登录与访问控制
 
 - 管理后台只有一个登录账号，不提供注册；账号来自环境变量 `GEO_ADMIN_USERNAME`、`GEO_ADMIN_PASSWORD_HASH`（BCrypt 哈希），不建用户表，工程要求是未配置哈希时服务拒绝启动；当前配置是否仍有默认值须现场核对，不能把要求当作已实现。
-- 访问控制集中在 `infrastructure/config/security/AdminSecurityConfig`：除登录页及其样式、脚本和 `robots.txt` 外全部要求登录；新增公开资源只改这里的放行清单。未登录访问页面跳转登录页，访问接口返回 401 ProblemDetail；同一 IP 15 分钟内连续失败 5 次锁定 15 分钟（`LoginAttemptLimiter`）。
+- 访问控制集中在 boot 子工程的 `boot/infrastructure/config/security/AdminSecurityConfig`：除登录页及其样式、脚本和 `robots.txt` 外全部要求登录；新增公开资源只改这里的放行清单。未登录访问页面跳转登录页，访问接口返回 401 ProblemDetail；同一 IP 15 分钟内连续失败 5 次锁定 15 分钟（`LoginAttemptLimiter`）。
 - 写请求必须带跨站令牌：页面接口请求统一走 `shared/http.js` 的 `AdminHttp.requestJson`（自动附带 `X-XSRF-TOKEN`，401 跳转登录页），不直接使用 `fetch`；表单提交用 `AdminHttp.csrfToken()` 填 `_csrf`。新页面必须引入 `shared/http.js`、`shared/navigation.js`（含退出入口）与 `shared/browser-takeover.js`（人工接管弹窗）。
 - 所有响应带 `X-Robots-Tag: noindex, nofollow`，并提供禁止抓取的 `robots.txt`；这只约束遵守规则的爬虫，真正的访问控制仍是登录。
 

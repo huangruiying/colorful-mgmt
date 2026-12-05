@@ -1,7 +1,7 @@
 # 提示词管理设计约定
 
 提示词模板表、提示词管理页与各处取用提示词的设计决策（与用户确认，原写在项目约定中，2026-11-19 原文移入）。
-改动 `geo_prompt_template`、`PromptTemplateKey`、`domain/service/prompt/`、提示词管理页，或新增、修改任何发给模型的提示词时读取；跨模块的工程约定见 [项目约定](../project-conventions.md)。
+改动 `geo_prompt_template`、`PromptTemplateKey`、`prompt/domain/service/`、提示词管理页，或新增、修改任何发给模型的提示词时读取；跨模块的工程约定见 [项目约定](../project-conventions.md)。
 
 ## 提示词管理
 

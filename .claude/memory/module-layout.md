@@ -7,7 +7,9 @@
 ## 总体决定
 
 - 按业务拆成 Maven 聚合工程：1 个父工程加 10 个子工程。仍是一个服务、一个端口，由启动工程组装全部子工程，不做成各自独立部署的服务。原因：全站共用一个登录会话和一个浏览器实例，删除项目要在同一个数据库事务里跨项目表和诊断表。
-- 子工程内部保留基础包 `org.huangry.colorful.geo` 和四层包，包名不因拆分改变。一个类归哪个子工程只由本文件的规则决定，与它所在的包无关。
+- 包名是“模块名在前”（2026-12-05 用户决定）：每个子工程有自己唯一的包 `org.huangry.colorful.geo.<模块>`，下面再分 `presentation`、`application`、`domain`、`infrastructure` 四层，例如 `…geo.llm.domain.service.GeoLlmChannelService`。包里不再重复写模块名（不写 `application.llm`）。启动类 `GeoBoot` 留在根包 `org.huangry.colorful.geo`，它要扫描所有子工程。新建的类按所在子工程放进对应的包。
+- 项目约定和通用规范里写的 `domain/model`、`infrastructure/repository` 这类路径，都是相对各子工程自己的包。
+- 测试类和被测类放同一个包。有 3 个放在 boot 的测试因此用的是别的子工程的包名：`ResponsesStreamTest`、`LLMStrategyBeanTest` 在 `…geo.llm.infrastructure.client.strategy`，`McpSecurityConfigTest` 在 `…geo.mcp.presentation`。
 - 第三方依赖的版本统一写在父工程。专用 SDK 由使用它的子工程声明（Playwright 归 browser，MCP SDK 归 mcp），不为了方便放进 common。
 
 ## 子工程与依赖方向
@@ -29,8 +31,8 @@
 
 ## 放置规则
 
-- 控制器全部放 boot，业务子工程里没有控制器。boot 能看到所有模块，接口入口和跨模块的协调都集中在这里。
-- `infrastructure/common` 包下的类全部放 common：工具、分页模型，以及所有枚举和异常，不管属于哪个业务（2026-12-05 用户决定，取代当天早些时候“枚举和异常跟着业务走”的分法）。新增枚举、异常照此放进这个包和 common 子工程。
+- 控制器全部放 boot，包是 `…geo.boot.presentation.controller`，业务子工程里没有控制器。boot 能看到所有模块，接口入口和跨模块的协调都集中在这里。
+- 通用工具、分页模型，以及所有枚举和异常都放 common，不管属于哪个业务（2026-12-05 用户决定，取代当天早些时候“枚举和异常跟着业务走”的分法）。common 的包是 `…geo.common`：`utils`、`model`、`enums`、`exceptions`；枚举和异常再按所属模块分子包，如 `…geo.common.enums.diagnosis`、`…geo.common.exceptions.llm`。新增枚举、异常照此放。
 - 其余业务类跟着业务走：Business、领域 Service、领域模型、DAO、实体、后台任务，都放所属业务的子工程。被上层子工程引用是正常的单向依赖，不因此搬进 common。
 - 工具类进 common 要三条都满足：不含业务含义、没有运行状态、不带重的第三方库。名字像工具但认识业务的类留在业务里，例如 `LLMJsonOutputParser` 归 llm、`PromptTemplateRenderer` 归 prompt。
 - MCP 工具类集中放 mcp，不分散到各业务子工程。
@@ -40,13 +42,13 @@
 
 ### 配置类
 
-`infrastructure/config` 包下的配置类全部放 boot（2026-12-05 用户决定，取代当天早些时候“按给谁用分到 common、业务模块和 boot”的分法）。线程池、大模型专用的 HTTP 客户端、登录鉴权、首页跳转、字体缓存都在这里，以后加 Redis 这类配置也放 boot。业务子工程和 common 里不放配置类，要找配置只看 boot。
+配置类全部放 boot，包是 `…geo.boot.infrastructure.config`（2026-12-05 用户决定，取代当天早些时候“按给谁用分到 common、业务模块和 boot”的分法）。线程池、大模型专用的 HTTP 客户端、登录鉴权、首页跳转、字体缓存都在这里，以后加 Redis 这类配置也放 boot。业务子工程和 common 里不放配置类，要找配置只看 boot。
 
 - 放在 boot 不影响业务模块使用：所有 Bean 在同一个服务里，业务代码按名称注入线程池和 HTTP 客户端，注入的类型是 Spring 自带的，编译时不需要认识配置类。
 - 线程池统一写在 `ThreadPoolConfig`，不按模块拆：线程数是整个进程共享的预算，要在一处看全。
 - `RestTemplateConfig` 是大模型专用的 HTTP 客户端，超时、证书校验开关和不重试都按模型调用设定，别的模块不复用它。其他模块需要发 HTTP 请求时，在 boot 另加通用客户端。
 - 要用到配置类本身的测试跟着放 boot，例如 `RestTemplateConfigTest`、`ResponsesStreamTest`、`LLMStrategyBeanTest`。
-- 不在这个包里的两类不受影响：被业务代码按类型直接注入的属性类跟着业务，如 content 的 `PublicationBrowserProperties`；MCP 入口的两个配置类在 mcp 的 `presentation/mcp` 包。
+- 不在这个包里的两类不受影响：被业务代码按类型直接注入的属性类跟着业务，如 content 的 `PublicationBrowserProperties`；MCP 入口的两个配置类在 mcp 的 `…geo.mcp.presentation` 包。
 
 ### 浏览器自动化
 
