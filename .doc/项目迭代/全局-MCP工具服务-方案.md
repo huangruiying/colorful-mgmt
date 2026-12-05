@@ -139,7 +139,7 @@ SDK 有两种服务端：传统版支持 2025-11-25 及更早的协议，可选�
 - 令牌存在令牌表里，可建多个，各自命名、各自吊销；永不过期，只能手动吊销（2026-12-03 用户确认）。表里只存哈希，明文只在创建时显示一次；日志只记令牌名称，不记令牌本身（设计见「令牌表」）。
 - 数据不分用户（2026-12-03 用户确认按"只有一个管理员、共用一份数据"做）：所有令牌都归唯一的管理员，操作同一份数据。身份只从令牌取，工具参数不接收用户 ID；以后做多账号时，给令牌表加账号字段即可。
 - 这条链不做 CSRF 校验（2026-12-03 用户同意）：CSRF 防的是浏览器自动带 Cookie 的跨站请求，这里不用 Cookie，令牌必须显式放进请求头，跨站页面带不上。
-- 打开 SDK 的 Origin/Host 校验（默认关闭），防 DNS 重绑定。
+- 按来源（Origin 请求头）校验，防网页借浏览器调用和 DNS 重绑定（2026-12-03 用户确认改为通用规则）：网页来源（http/https）和 `null` 返回 403；没带 Origin 的（命令行、桌面端）、浏览器扩展和应用自己协议的来源放行，各种客户端不用单独配置。最初的做法是拒绝所有带 Origin 的请求，实测 Chrome 扩展形式的客户端带 `chrome-extension://扩展ID`，因此收到 403。不校验 Host。
 - 只有一种令牌（2026-12-03 用户确认，取代先前"只读 / 可读写"两种的想法）：凡是对外开放的工具都能调用；删除类和密钥类操作不在清单内，任何令牌都调不到。
 - 每次调用记录工具名、关键参数摘要、耗时和结果。
 
@@ -223,7 +223,7 @@ SDK 有两种服务端：传统版支持 2025-11-25 及更早的协议，可选�
 
 | 类 | 位置 | 职责 |
 |---|---|---|
-| `McpServerConfig` | `presentation/mcp/` | 创建无会话传输 `HttpServletStatelessServerTransport` 和 MCP 服务，收集全部工具，把传输作为 Servlet 注册到 `/mcp`；拒绝带 Origin 头的请求 |
+| `McpServerConfig` | `presentation/mcp/` | 创建无会话传输 `HttpServletStatelessServerTransport` 和 MCP 服务，收集全部工具，把传输作为 Servlet 注册到 `/mcp`；挂上来源校验 `McpOriginValidator`（网页和 `null` 来源 403，其余放行） |
 | `McpSecurityConfig`、`McpTokenAuthenticationFilter` | `presentation/mcp/` | `/mcp` 专用过滤链，校验 Bearer 令牌；过滤器不注册成 Bean，免得挂到所有请求上 |
 | `McpToolProvider`、`McpToolSupport`、`McpToolSchema`、`McpToolArguments` | `presentation/mcp/` | 工具清单接口；工具共用的创建、参数读取、结果转 JSON、异常转换和日志；入参格式构造 |
 | `ProjectMcpTools`（以后加 `DiagnosisMcpTools`、`ContentMcpTools` 等） | `presentation/mcp/` | 各模块的工具；处理函数只调用一次 Business |
@@ -323,7 +323,7 @@ Boot 的版本管理会把 SDK 依赖的 Jackson、Reactor 压回上表右列的
 仍待确认（不阻塞第 1 步）：
 
 1. 要接的是哪个 agent，第 1 步完成后用它实测连通。
-2. `/mcp` 对公网开放，还是只在内网或 VPN 内访问。当前实现拒绝所有带 Origin 头的请求、不限制 Host；对公网开放时必须走 HTTPS，否则令牌会在网络上明文传输。
+2. `/mcp` 对公网开放，还是只在内网或 VPN 内访问。当前实现只拒绝网页（http/https）和 `null` 来源、不限制 Host；对公网开放时必须走 HTTPS，否则令牌会在网络上明文传输。
 
 ## 建议顺序
 

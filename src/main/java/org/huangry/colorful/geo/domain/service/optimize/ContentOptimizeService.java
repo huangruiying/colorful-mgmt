@@ -22,12 +22,27 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * 基于 GEO 论文策略优化待发布内容的领域服务。
+ * <pre>
+ * 内容优化的领域服务：按 GEO 论文策略把一篇待发布正文交给大模型改写一次，返回优化稿、实际策略、发布前提示和引用
  *
- * <p>核心入口为 {@link #optimizeContent(ContentOptimizationRequest)}。服务负责策略约束、提示词组装与结果转换，
- * 不负责联网检索、事实核验和内容发布；事实增强只能使用调用方明确提供的参考资料。</p>
+ * 负责：
+ * - 校验优化条件：正文非空、不用仅供论文对照的关键词堆砌、统计/来源/引文类策略必须带参考资料
+ * - 取「提示词管理」里正文优化提示词的当前版本，按变量名填入优化偏好、策略说明、参考资料和正文
+ * - 调用一次大模型（不联网），只透传通道返回的结构化引用
  *
- * <p>提示词在「提示词管理」维护（内容优化-正文优化提示词），每次优化取当前版本，本类按变量名填入数据；未配置时明确报错，不调用模型。</p>
+ * 核心入口：
+ * - optimizeContent(...)：ContentOptimizationBusiness 在页面「优化并保存」和 MCP 工具 optimize_content 时调用
+ *
+ * 约束：
+ * - 不满足优化条件时抛 IllegalArgumentException，不调用模型，接口返回 400
+ * - 模型调用失败或返回空正文时抛 ContentOptimizationException，不重试，接口返回 502
+ * - 提示词未配置时抛 NoSuchElementException，不调用模型、不回退代码内置文字
+ * - 事实增强只能用调用方提供的参考资料；没有参考资料时提示词禁止新增统计、来源和引文
+ *
+ * 不负责：
+ * - 联网检索、事实核验和内容发布
+ * - 保存优化记录（ContentOptimizationBusiness、ContentOptimizationRecordService）
+ * </pre>
  *
  * @author huangry
  */
@@ -51,7 +66,8 @@ public class ContentOptimizeService {
      *
      * @param request 内容优化请求
      * @return 优化结果、实际策略、发布提示与结构化引用
-     * @throws ContentOptimizationException 请求不满足优化边界，或大模型调用失败、未返回内容
+     * @throws IllegalArgumentException 请求不满足优化条件（正文为空、关键词堆砌、事实增强缺参考资料），此时不调用模型
+     * @throws ContentOptimizationException 大模型调用失败或未返回内容，原因写在消息里，不含远端原文
      * @throws NoSuchElementException 正文优化提示词未配置，此时不调用模型
      */
     public ContentOptimizationResult optimizeContent(ContentOptimizationRequest request) {
@@ -62,6 +78,7 @@ public class ContentOptimizeService {
 
         // 2. 将正文、优化偏好、策略和允许使用的证据范围一起交给既有大模型通道。
         LLMResponse response = invokeContentOptimizationModel(request, strategies);
+        // 空正文不能当优化成功保存，与调用失败一样按模型失败处理
         if (response.getContent().isBlank()) {
             throw new ContentOptimizationException("大模型未返回优化后的内容");
         }
@@ -74,13 +91,14 @@ public class ContentOptimizeService {
      * 校验请求是否具备开始内容优化的最小条件。
      *
      * @param request 内容优化请求
+     * @throws IllegalArgumentException 请求或正文为空
      */
     private void validateOptimizationRequest(ContentOptimizationRequest request) {
         if (request == null) {
-            throw new ContentOptimizationException("内容优化请求不能为空");
+            throw new IllegalArgumentException("内容优化请求不能为空");
         }
         if (request.content() == null || request.content().isBlank()) {
-            throw new ContentOptimizationException("待优化正文不能为空");
+            throw new IllegalArgumentException("待优化正文不能为空");
         }
     }
 
@@ -91,6 +109,7 @@ public class ContentOptimizeService {
      *
      * @param requestedStrategies 调用方策略
      * @return 保持调用方顺序的待执行策略
+     * @throws IllegalArgumentException 请求了仅供论文对照的关键词堆砌
      */
     private List<ContentOptimizationStrategy> resolveOptimizationStrategies(
             List<ContentOptimizationStrategy> requestedStrategies) {
@@ -98,7 +117,7 @@ public class ContentOptimizeService {
                 ? DEFAULT_STRATEGIES
                 : List.copyOf(new LinkedHashSet<>(requestedStrategies));
         if (strategies.stream().anyMatch(ContentOptimizationStrategy::isComparisonOnly)) {
-            throw new ContentOptimizationException("关键词堆砌仅用于论文实验对照，不能用于发布内容优化");
+            throw new IllegalArgumentException("关键词堆砌仅用于论文实验对照，不能用于发布内容优化");
         }
         return strategies;
     }
@@ -108,12 +127,13 @@ public class ContentOptimizeService {
      *
      * @param strategies 待执行策略
      * @param references 调用方允许使用的参考资料
+     * @throws IllegalArgumentException 统计、来源或引文类策略没有参考资料
      */
     private void validateReferenceRequirement(
             List<ContentOptimizationStrategy> strategies, List<ContentOptimizationReference> references) {
         boolean requiresReference = strategies.stream().anyMatch(ContentOptimizationStrategy::requiresReference);
         if (requiresReference && references.isEmpty()) {
-            throw new ContentOptimizationException("统计、来源或引文优化必须提供可核验的参考资料");
+            throw new IllegalArgumentException("统计、来源或引文优化必须提供可核验的参考资料");
         }
     }
 

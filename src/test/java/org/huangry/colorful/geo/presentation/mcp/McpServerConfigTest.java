@@ -24,7 +24,7 @@ import static org.mockito.Mockito.when;
 
 /**
  * 经真实的 MCP 传输和服务调用工具（不经过安全过滤链）：握手与工具列表、list_projects 调用项目列表业务，
- * 业务拒绝返回中文原因、未预期异常不泄露原文、入参格式不对时不进入业务、带 Origin 的浏览器请求被拒绝。
+ * 业务拒绝返回中文原因、未预期异常不泄露原文、入参格式不对时不进入业务、网页来源被拒绝而浏览器扩展来源放行。
  */
 class McpServerConfigTest {
     private final ProjectBusiness projectBusiness = mock(ProjectBusiness.class);
@@ -105,12 +105,22 @@ class McpServerConfigTest {
         verifyNoInteractions(projectBusiness);
     }
 
-    /** 带 Origin 请求头的请求（网页借浏览器调用）返回 403，不进入业务。 */
+    /** 网页来源的请求（网页借浏览器调用）返回 403，不进入业务。 */
     @Test
     void shouldRejectBrowserOriginRequest() throws Exception {
         MockHttpServletResponse response = client.send("{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/list\"}", "https://evil.example");
 
         assertEquals(403, response.getStatus());
         verifyNoInteractions(projectBusiness);
+    }
+
+    /** 浏览器扩展形式的客户端带 chrome-extension 来源，能正常列出工具。 */
+    @Test
+    void shouldAllowBrowserExtensionOriginRequest() throws Exception {
+        MockHttpServletResponse response = client.send("{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/list\"}",
+                "chrome-extension://fegljpdmcelggklihkibdkbppbfgnlfa");
+
+        assertEquals(200, response.getStatus(), response.getContentAsString());
+        assertEquals("list_projects", json.readTree(response.getContentAsString()).at("/result/tools/0/name").asText());
     }
 }

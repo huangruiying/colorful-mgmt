@@ -2,7 +2,35 @@
 
 > 已讨论、暂不实施的想法记录在 [TODO.md](TODO.md)，接手时一并查看。
 
-## 当前交接：内容优化失败返回可读原因（2026-12-03，纯后端，未重启、未提交）
+## 当前交接：`/mcp` 来源校验改为通用规则，浏览器扩展客户端能连（2026-12-03，纯后端，未重启、未提交）
+
+- 起因：用户在一个 MCP 客户端（用户称 WorkBuddy）里配置 `/mcp`，先 401（表里只有 8 个已吊销的回归令牌，用户随后在页面新建了 id=9），再 403。id=9 的最后使用时间已更新，说明令牌通过；查 SDK 2.2.0 字节码，`DefaultServerTransportSecurityValidator` 对带非空 Origin 且不在允许名单的请求返回 403（Host 不合格是 421），我们的名单为空。用临时监听（本机 8011，只打印安全请求头，已停）抓到客户端带 `Origin: chrome-extension://fegljpdmcelggklihkibdkbppbfgnlfa`、Chrome 158 的 User-Agent，即请求出自 Chrome 扩展。
+- 用户决定（2026-12-03）：做成通用规则，不按客户端逐个配置——网页来源（http/https）和 `null` 返回 403；没带 Origin 的、浏览器扩展和应用自己协议的来源放行；不新增配置项。依据：MCP 规范要求校验 Origin、不合格返回 403，没带 Origin 的请求不拒绝；DNS 重绑定和沙箱 iframe 只能带出网页来源或 `null`。
+- 改动：新增 `presentation/mcp/McpOriginValidator`（实现 SDK 的 `ServerHttpHeaderValidator`，拒绝时记 warn 带来源值）；`McpServerConfig` 改为挂它，去掉 `DefaultServerTransportSecurityValidator`，类注释同步；方案「鉴权与安全」「组成」「待确认」和验收的安全表同步。`application.yml` 未动。格式不对的值（写不成「协议://…」）也按不合格拒绝，浏览器不会发这种值。限制：发 `Origin: null` 的桌面客户端会被拒，`null` 不能放行。
+- 验证：新增 `McpOriginValidatorTest` 4 项（没带、空白放行；chrome/moz 扩展、vscode-webview 放行；https、本机 http、大写协议拒绝；`null` 与格式不对拒绝）、`McpServerConfigTest` 新增“扩展来源能列出工具” 1 项，经真实 MCP 传输；MCP 相关测试全过；`mvn test` 637 项，只有既有的 `LLMStrategyRouterTest.shouldRejectDisabledExactTaskChannel` 失败（632 + 本次 5 项）。改前没有单独跑新测试看它失败，原问题由真实客户端的 403 复现。
+- 未验证：8010（PID 20714，IntelliJ 调试器下）未重启，仍拒绝扩展来源；`mvn test` 重编译了 `target/classes`，已装配的 Bean 不受影响，重启后才生效。重启后在客户端点“刷新”应能看到 23 个工具。
+- 安全事项：
+  - 令牌 id=9（前缀 `cmgmt_6IiF1V`）的完整明文被用户贴进了对话，连通后建议吊销并新建，新令牌不要贴进对话。
+  - 排查时一条命令过滤不严，把 `application.yml` 里后台账号、密码哈希、数据库地址、账号和密码的默认值打印进了工具输出（未在回复中复述、未使用）。`application.yml` 默认值里写着真实凭据（11-01 方案、MCP 第 1 步交接已记第 15 行注释的明文密码），是否改为不带默认值由用户决定，本次未改。
+- 逐方法注释审计：
+
+| 方法 | 阶段数量与目的 | 方法说明 | 分段/编号 | 决策/兼容/生命周期说明 | 结果 |
+|---|---|---|---|---|---|
+| McpOriginValidator#validate | 两阶段：取来源 → 判定拒绝 | 通过：参数、403 异常 | 通过：1、2 分段 | 通过：没带 Origin 放行的原因、拒绝时记 warn | 通过 |
+| McpOriginValidator#readOrigin | 单阶段：取第一个非空白 Origin | 通过：返回值含 null 语义 | 不适用：单阶段 | 通过：多个按第一个、与 SDK 一致 | 通过 |
+| McpOriginValidator#shouldRejectOrigin | 单阶段：按 null、格式、协议判定 | 通过 | 不适用：单阶段 | 通过：null 不能放行、格式不对拒绝、按协议区分，三处各有注释 | 通过 |
+| McpServerConfig#mcpServerTransport | 单阶段：装配传输 | 通过（未改） | 不适用 | 通过：挂来源校验的理由、不限 Host | 通过 |
+
+  类注释：`McpOriginValidator` 按模板新写；`McpServerConfig`「负责」一条改为新规则。
+- 下一步：用户重启 8010 后在客户端点“刷新”实测；连通后吊销 id=9 换新令牌；补提交（见下一条交接的提交状态，本次新增 `McpOriginValidator` 及其测试也未跟踪）。
+
+## 当前交接：内容优化失败返回可读原因（2026-12-03，纯后端，用户已重启 8010，代码未提交）
+
+- **提交与实例状态（19:50 核对）**：
+  - 用户 19:40 提交 `0cab8e2 mcp doc`（MCP 方案与验收文档、本条交接、TODO、能力列表、项目记忆 `llm.md`），19:41 提交 `534f54b mcp test`（实际只含本次的 `ContentOptimizationServiceTest`、`ContentOptimizationControllerTest`）。
+  - 本次的 3 个代码文件（`ContentOptimizeService`、`ContentOptimizationException`、`ContentOptimizationController`）**仍未提交**，与已提交的测试不配套：只检出 `534f54b` 时，按代码推断控制器 3 个 502 用例、服务 3 个 `IllegalArgumentException` 用例会失败（未在该提交上实跑），这 3 个文件要尽快补提交。
+  - MCP 代码也未提交：22 个已暂存，`pom.xml`（SDK 依赖）未暂存，`application/login/` 及其测试、3 个 MCP 测试、`.test/` 下脚本和报告未跟踪。只提交已暂存的部分编译不过，`pom.xml` 和 `application/login/`（`PlatformLoginMcpTools` 用到）要一起提交。
+  - 8010 由用户重启为 PID 20714（19:44:56 启动，在 IntelliJ 调试器下，不再是前几条交接里的命令行实例 PID 32978）。启动晚于本次改动，按 IntelliJ 先编译再运行，应已带上新行为；未在真实服务上验证。
 
 - 起因：讨论「文章内容生成与平台适配」（已记入 [TODO.md](TODO.md)，用户确认素材源先接项目档案和诊断报告、平台版本人工逐个确认、生成不联网），第 0 步前置是内容优化失败时接口返回 500、不带原因，页面只能显示“请求失败（HTTP 500）”。用户确认按以下方案做。
 - 改动：
@@ -15,7 +43,7 @@
   - 改前先跑新增的控制器测试，3 个 502 用例都以未处理的 `ContentOptimizationException` 报错（复现原问题）；400 用例改前已通过（全局处理本来就接 `IllegalArgumentException`）。
   - 改后 `ContentOptimizationControllerTest` 7 项（新增 4）、`ContentOptimizationServiceTest` 9 项（新增“正文为空”1 项，2 项断言改为 `IllegalArgumentException`）、`McpWriteToolsTest` 7 项、`ContentOptimizationBusinessTest` 1 项全过。
   - `mvn test` 全量 632 项，只有既有的 `LLMStrategyRouterTest.shouldRejectDisabledExactTaskChannel` 失败（与第 3 步基线 627 项相同，加本次新增 5 项）。
-  - 没在真实服务上验证：8010（PID 32978）未重启，仍是旧行为；`mvn test` 重新编译了它 classpath 里的 `target/classes`，已加载的类不受影响，重启后才生效。没调用真实模型。
+  - 没在真实服务上验证：改完时 8010（PID 32978）未重启；之后用户重启（见本条开头），重启后也未实测。没调用真实模型。
 - 逐方法注释审计：
 
 | 方法 | 阶段数量与目的 | 方法说明 | 分段/编号 | 决策/兼容/生命周期说明 | 结果 |
@@ -29,7 +57,7 @@
 
   类注释：`ContentOptimizeService`、`ContentOptimizationException` 按模板改写；`ContentOptimizationController` 补「负责」「核心入口」各一条；`McpToolSupport`「负责」一条拆成两条。
 - 复核：没有新增模型；异常映射留在 Controller，与项目约定一致；服务用 `IllegalArgumentException` 表达输入被拒，与制题、项目资料推荐一致。非阻塞：按异常链分类模型失败的代码现在有 4 份（项目、方案、内容优化 3 个控制器和 `McpToolSupport`），各自文案不同，暂不合并；`ContentOptimizationException` 放在 `infrastructure/common/exceptions` 却由领域服务抛出，是原有位置，未动。
-- 下一步：用户决定何时重启 8010；TODO「文章内容生成与平台适配」第 4 条（页面开放策略和参考资料）改动小，可接着做。
+- 下一步：补提交本次 3 个代码文件；需要时在页面上点一次「优化并保存」核对 400、502 提示（502 要模型真失败，可临时停用渠道触发）；TODO「文章内容生成与平台适配」第 4 条（页面开放策略和参考资料）改动小，可接着做。
 
 ## 当前交接：MCP 服务第 3 步——7 个写工具，首批共 23 个工具（2026-12-03，纯后端、无页面改动，8010 已重启为 PID 32978，未提交）
 
