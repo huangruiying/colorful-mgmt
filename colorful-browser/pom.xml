@@ -10,7 +10,7 @@
     </parent>
 
     <artifactId>colorful-browser</artifactId>
-    <description>通用浏览器能力：打开和关闭浏览器、人工接管框架；不认识任何平台和业务</description>
+    <description>浏览器相关的能力：打开和关闭浏览器、人工接管框架，以及用浏览器登录各内容平台</description>
 
     <dependencies>
         <dependency>
