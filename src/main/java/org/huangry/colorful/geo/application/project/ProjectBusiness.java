@@ -15,7 +15,7 @@ import org.springframework.stereotype.Service;
 
 /**
  * <pre>
- * 项目档案的应用用例：创建、列表、删除项目，以及智能创建时按名称和官网推荐其余资料
+ * 项目档案的应用用例：创建、列表查询项目，以及智能创建时按名称和官网推荐其余资料
  *
  * 负责：
  * - 把创建请求转换为项目资料，交给项目领域服务校验保存；接口输出显式转换
@@ -25,11 +25,11 @@ import org.springframework.stereotype.Service;
  * 核心入口：
  * - createProject(...)：项目列表页「创建项目」「智能创建」两个窗口提交时调用
  * - listProjects(...)：项目列表页分页查询
- * - deleteProject(...)：项目列表页删除项目
  * - suggestProjectProfile(...)：「智能创建」窗口点「智能推荐」时调用
  *
  * 不负责：
- * - 资料校验规则与删除范围（GeoProjectInfoService）
+ * - 资料校验规则（GeoProjectInfoService）
+ * - 删除项目（ProjectDeletionBusiness，要连带删除诊断数据）
  * - 调用模型与整理候选（ProjectProfileSuggestService）
  * </pre>
  */
@@ -78,16 +78,6 @@ public class ProjectBusiness {
             .toList();
         long total = projectService.countProjects(pageQuery.keyword());
         return pageQuery.toResponse(items, total);
-    }
-
-    /**
-     * 删除项目及其全部诊断方案、任务、诊断结果、报告和回答分析，执行中的任务和报告一并删除。
-     *
-     * @param projectId 项目 ID
-     * @throws java.util.NoSuchElementException 项目不存在
-     */
-    public void deleteProject(long projectId) {
-        projectService.deleteProject(projectId);
     }
 
     /**

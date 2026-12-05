@@ -11,7 +11,24 @@ import org.huangry.colorful.geo.domain.service.llm.GeoLlmChannelService;
 import org.springframework.stereotype.Service;
 import java.util.NoSuchElementException;
 
-/** 模型管理应用编排；保存请求与分页输入转换，远程调用由客户端负责。 */
+/**
+ * <pre>
+ * 模型渠道管理的应用用例：保存、查询和启停模型渠道，对外响应不带密钥
+ *
+ * 负责：
+ * - 把页面请求转换为渠道资料，交给渠道领域服务校验保存
+ * - 模型列表分页查询，列表和总数用同一关键词条件
+ * - 接口输出只公开是否已配置密钥，不返回密钥
+ *
+ * 核心入口：
+ * - saveChannel(...)、getChannel(...)、listChannels(...)、changeEnabled(...)：模型列表页操作时由 MgmtLlmChannelController 调用
+ *
+ * 不负责：
+ * - 渠道配置的校验规则（GeoLlmChannelService）
+ * - 删除渠道（LlmChannelDeletionBusiness，要先问诊断方案有没有在用）
+ * - 调用远程模型（LLMClient）
+ * </pre>
+ */
 @Service
 public class LlmChannelBusiness {
     @Resource
@@ -66,13 +83,6 @@ public class LlmChannelBusiness {
         long total = service.countChannels(pageQuery.keyword());
         return pageQuery.toResponse(items, total);
     }
-
-    /**
-     * 删除模型渠道；仍被诊断方案引用时拒绝。
-     *
-     * @param id 模型渠道 ID
-     */
-    public void deleteChannel(long id) { service.deleteChannel(id); }
 
     /** 启用或停用已有渠道。 */
     public LlmChannelResponse changeEnabled(long id, boolean enabled) { return toResponse(service.changeEnabled(id, enabled)); }

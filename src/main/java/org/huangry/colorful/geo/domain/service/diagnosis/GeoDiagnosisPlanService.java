@@ -27,6 +27,7 @@ import java.util.stream.Collectors;
  *   GeoDiagnosisTaskService 发起诊断任务时调用。四处共用同一套规则
  * - confirmQuestionRegion(...)：本类与 QuestionGenerateService 确认地域时调用
  * - listQuestions(...)、listChannels(...)：读取方案详情与发起任务时调用
+ * - countPlansUsingChannel(...)：LlmChannelDeletionBusiness 删除模型渠道前调用，判断渠道是否仍被方案使用
  *
  * 约束：
  * - 品牌范围必须与问题原文相符：非品牌题不能出现项目名称或别名，品牌认知题与竞品比较题必须出现；
@@ -223,5 +224,17 @@ public class GeoDiagnosisPlanService extends ServiceImpl<GeoDiagnosisPlanDao, Ge
 		return channelDao.selectList(new LambdaQueryWrapper<GeoDiagnosisPlanChannelEntity>()
 				.eq(GeoDiagnosisPlanChannelEntity::getPlanId, planId)
 				.orderByAsc(GeoDiagnosisPlanChannelEntity::getId));
+	}
+
+	/**
+	 * 统计仍在使用指定模型渠道的诊断方案数量，供删除渠道前判断能不能删。
+	 * <p>只读 geo_diagnosis_plan_channel。历史诊断结果和报告保存的是渠道快照，不算使用。</p>
+	 * @param channelId 模型渠道 ID
+	 * @return 引用该渠道的方案数，没有方案使用时为 0
+	 */
+	public long countPlansUsingChannel(long channelId) {
+		// 同一方案对同一渠道只有一行关联，行数即方案数
+		return channelDao.selectCount(new LambdaQueryWrapper<GeoDiagnosisPlanChannelEntity>()
+				.eq(GeoDiagnosisPlanChannelEntity::getChannelId, channelId));
 	}
 }

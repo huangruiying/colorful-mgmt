@@ -4,6 +4,7 @@ import jakarta.annotation.Resource;
 import org.huangry.colorful.geo.infrastructure.client.llm.strategy.template.LLMStrategy;
 import java.util.Map;
 import org.huangry.colorful.geo.application.llm.LlmChannelBusiness;
+import org.huangry.colorful.geo.application.llm.LlmChannelDeletionBusiness;
 import org.huangry.colorful.geo.application.llm.model.*;
 import org.huangry.colorful.geo.infrastructure.common.model.PageResponse;
 import org.springframework.dao.DuplicateKeyException;
@@ -12,12 +13,36 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import org.huangry.colorful.geo.infrastructure.common.enums.LLMProtocolType;
 
-/** 基础配置模型接口；创建、编辑、列表、启停与删除，不触发远程调用。 */
+/**
+ * <pre>
+ * 模型列表页的接口：模型渠道的创建、编辑、查询、启停和删除，以及可选调用策略的列表
+ *
+ * 负责：
+ * - GET /llm-channels/strategies 返回实际注册的调用策略，供配置页选择
+ * - POST、PUT、GET、PATCH /llm-channels 创建、编辑、查询和启停渠道
+ * - DELETE /llm-channels/{id} 删除渠道
+ * - 渠道编码重复时返回 409，不暴露数据库异常内容
+ *
+ * 核心入口：
+ * - strategies()、create(...)、update(...)、get(...)、list(...)、enabled(...)、deleteChannel(...)：模型列表页操作时调用
+ *
+ * 约束：
+ * - 不触发远程模型调用
+ *
+ * 不负责：
+ * - 渠道的保存、查询和启停规则（LlmChannelBusiness）
+ * - 删除渠道前确认没有诊断方案在用（LlmChannelDeletionBusiness）
+ * </pre>
+ */
 @RestController
 @RequestMapping("/llm-channels")
 public class MgmtLlmChannelController {
     @Resource
     private LlmChannelBusiness business;
+
+    /** 删除渠道要先确认没有诊断方案在用，由单独的应用用例负责。 */
+    @Resource
+    private LlmChannelDeletionBusiness deletionBusiness;
 
     @Resource
     private Map<String, LLMStrategy> strategies;
@@ -78,7 +103,7 @@ public class MgmtLlmChannelController {
      */
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteChannel(@PathVariable("id") long id) { business.deleteChannel(id); }
+    public void deleteChannel(@PathVariable("id") long id) { deletionBusiness.deleteChannel(id); }
 
     /** 状态更新命令，空值不能被当成停用。 */
     public record EnabledCommand(Boolean enabled) {}

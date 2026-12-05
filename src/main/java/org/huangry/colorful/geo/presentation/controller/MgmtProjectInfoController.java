@@ -3,6 +3,7 @@ package org.huangry.colorful.geo.presentation.controller;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.huangry.colorful.geo.application.project.ProjectBusiness;
+import org.huangry.colorful.geo.application.project.ProjectDeletionBusiness;
 import org.huangry.colorful.geo.application.project.model.CreateProjectRequest;
 import org.huangry.colorful.geo.application.project.model.ProjectInfoResponse;
 import org.huangry.colorful.geo.application.project.model.ProjectProfileSuggestionResponse;
@@ -38,6 +39,7 @@ import org.springframework.web.bind.annotation.RestController;
  *
  * 不负责：
  * - 资料校验、推荐与保存（ProjectBusiness 及其调用的领域服务）
+ * - 删除项目时连带删除诊断数据的顺序与事务（ProjectDeletionBusiness）
  * - 监测或分析任务
  * </pre>
  */
@@ -47,6 +49,9 @@ import org.springframework.web.bind.annotation.RestController;
 public class MgmtProjectInfoController {
     @Resource
     private ProjectBusiness projectBusiness;
+    /** 删除项目要连带删除诊断数据，由单独的应用用例负责。 */
+    @Resource
+    private ProjectDeletionBusiness projectDeletionBusiness;
 
     /** 创建项目并返回包含项目 ID 的档案；业务资料不写入日志。 */
     @PostMapping
@@ -93,7 +98,7 @@ public class MgmtProjectInfoController {
     @DeleteMapping("{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteProject(@PathVariable("id") long id) {
-        projectBusiness.deleteProject(id);
+        projectDeletionBusiness.deleteProject(id);
     }
 
     /**
