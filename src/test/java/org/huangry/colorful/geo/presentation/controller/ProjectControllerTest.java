@@ -1,6 +1,7 @@
 package org.huangry.colorful.geo.presentation.controller;
 
 import org.huangry.colorful.geo.application.project.ProjectBusiness;
+import org.huangry.colorful.geo.application.project.ProjectDeletionBusiness;
 import org.huangry.colorful.geo.infrastructure.common.model.PageResponse;
 import org.huangry.colorful.geo.application.project.model.ProjectInfoResponse;
 import org.huangry.colorful.geo.application.project.model.ProjectProfileSuggestionResponse;
@@ -19,12 +20,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /** 项目 HTTP 契约回归；创建返回 201 与标识，查询采用零起始分页，输入错误返回 400，删除返回 204 或 404。 */
 class ProjectControllerTest {
     private final ProjectBusiness business = mock(ProjectBusiness.class);
+    private final ProjectDeletionBusiness deletionBusiness = mock(ProjectDeletionBusiness.class);
     private final MockMvc mvc = createMvc();
 
     /** 单独构造接口并注入业务替身，不启动数据库。 */
     private MockMvc createMvc() {
         var controller = new MgmtProjectInfoController();
         ReflectionTestUtils.setField(controller, "projectBusiness", business);
+        ReflectionTestUtils.setField(controller, "projectDeletionBusiness", deletionBusiness);
         return MockMvcBuilders.standaloneSetup(controller)
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
     }
@@ -68,8 +71,8 @@ class ProjectControllerTest {
     @Test
     void shouldReturnNoContentAfterDeleteAndNotFoundForMissingProject() throws Exception {
         mvc.perform(delete("/projects/8")).andExpect(status().isNoContent());
-        verify(business).deleteProject(8L);
-        doThrow(new NoSuchElementException("项目不存在")).when(business).deleteProject(9L);
+        verify(deletionBusiness).deleteProject(8L);
+        doThrow(new NoSuchElementException("项目不存在")).when(deletionBusiness).deleteProject(9L);
         mvc.perform(delete("/projects/9"))
                 .andExpect(status().isNotFound()).andExpect(jsonPath("$.detail").value("项目不存在"));
     }

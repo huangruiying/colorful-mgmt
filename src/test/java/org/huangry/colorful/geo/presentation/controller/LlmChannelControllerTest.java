@@ -1,6 +1,7 @@
 package org.huangry.colorful.geo.presentation.controller;
 
 import org.huangry.colorful.geo.application.llm.LlmChannelBusiness;
+import org.huangry.colorful.geo.application.llm.LlmChannelDeletionBusiness;
 import org.huangry.colorful.geo.infrastructure.common.model.PageResponse;
 import org.huangry.colorful.geo.application.llm.model.LlmChannelResponse;
 import org.junit.jupiter.api.Test;
@@ -17,12 +18,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /** 模型管理 HTTP 契约；覆盖保存、查询、启停与可读错误。 */
 class LlmChannelControllerTest {
     private final LlmChannelBusiness business = mock(LlmChannelBusiness.class);
+    private final LlmChannelDeletionBusiness deletionBusiness = mock(LlmChannelDeletionBusiness.class);
     private final MockMvc mvc = createMvc();
 
     /** 独立 MVC 测试注入模拟依赖，不启动数据库。 */
     private MockMvc createMvc() {
         var controller = new MgmtLlmChannelController();
         ReflectionTestUtils.setField(controller, "business", business);
+        ReflectionTestUtils.setField(controller, "deletionBusiness", deletionBusiness);
         ReflectionTestUtils.setField(controller, "strategies", java.util.Map.of(
                 "responsesApiDoubaoStrategy", new org.huangry.colorful.geo.infrastructure.client.llm.strategy.ResponsesApiDoubaoStrategy(),
                 "responsesApiCommonStrategy", new org.huangry.colorful.geo.infrastructure.client.llm.strategy.ResponsesApiCommonStrategy()));
@@ -74,11 +77,11 @@ class LlmChannelControllerTest {
     @Test
     void shouldDeleteChannelAndReturnReadableErrors() throws Exception {
         mvc.perform(delete("/llm-channels/1")).andExpect(status().isNoContent());
-        verify(business).deleteChannel(1L);
-        doThrow(new IllegalArgumentException("该模型正被 1 个诊断方案使用，请先从方案中移除")).when(business).deleteChannel(2L);
+        verify(deletionBusiness).deleteChannel(1L);
+        doThrow(new IllegalArgumentException("该模型正被 1 个诊断方案使用，请先从方案中移除")).when(deletionBusiness).deleteChannel(2L);
         mvc.perform(delete("/llm-channels/2")).andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.detail").value("该模型正被 1 个诊断方案使用，请先从方案中移除"));
-        doThrow(new NoSuchElementException("模型渠道不存在")).when(business).deleteChannel(99L);
+        doThrow(new NoSuchElementException("模型渠道不存在")).when(deletionBusiness).deleteChannel(99L);
         mvc.perform(delete("/llm-channels/99")).andExpect(status().isNotFound());
     }
 
