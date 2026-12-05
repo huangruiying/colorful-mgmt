@@ -2,6 +2,52 @@
 
 > 已讨论、暂不实施的想法记录在 [TODO.md](TODO.md)，接手时一并查看。
 
+## 当前交接：单工程拆聚合工程——方案已确认并落盘，拆之前要改的两处代码已完成（2026-12-05，纯后端 + 文档，未重启、未提交）
+
+- 起因：用户要把单工程拆成聚合工程，要求模块独立、公共部分集中、接口路径前缀等于模块名。本次对话逐项讨论后确认方案，并要求落到 `.claude`，换模型、换机器后能接着做。
+- 已落盘（接手先读这三处）：
+  - 约束性结论：[聚合工程划分与放置约定](../.claude/memory/module-layout.md)，已登记到项目记忆索引。
+  - 实施方案：[全局-聚合工程拆分-方案](项目迭代/全局-聚合工程拆分-方案.md)，含目标结构、逐类落位、拆之前要改的代码、三步实施顺序和待确认事项，已登记到项目迭代 README。
+  - 本条交接：记录做到哪一步。
+- 当天方案调整过一次，以现在的记忆和方案为准：先做过“下层定义接口、上层实现、启动时注入”的写法，用户看后认为不好理解，改为**控制器全部放 boot，跨模块功能的 Business 也放 boot，在里面按顺序直接调用各模块的领域 Service**。旧写法的接口和实现类已删除，没有残留。
+- 已完成的两处代码（仍在单工程内，对外行为不变）：
+  - 删除模型渠道：新增 `LlmChannelDeletionBusiness`，一个事务里确认渠道存在、调 `GeoDiagnosisPlanService.countPlansUsingChannel` 问有多少方案在用、再删除；`MgmtLlmChannelController.deleteChannel` 改为调它。`GeoLlmChannelService.deleteChannel` 和它对诊断方案渠道 DAO 的依赖已删除，`LlmChannelBusiness` 不再管删除。提示文案“该模型正被 N 个诊断方案使用，请先从方案中移除”和检查顺序不变。
+  - 删除项目：新增 `ProjectDeletionBusiness`，一个事务里锁定项目、调诊断模块的 `DiagnosisProjectDataDeleter.deleteProjectDiagnosisData` 删诊断数据、删项目档案；`MgmtProjectInfoController.deleteProject` 改为调它。锁方案、任务并删 7 张诊断表的代码原样搬进 `DiagnosisProjectDataDeleter`；`GeoProjectInfoService` 只保留 `lockProject`、`deleteProject`（删档案行），不再依赖 7 个诊断 DAO；`ProjectBusiness` 不再管删除。三个参与方法标了 `Propagation.MANDATORY`，脱离调用方事务调用会直接报错。
+  - 日志变化：原来一条“删除项目完成 projectId、planCount、taskCount”变成两条：诊断清理记“删除项目的诊断数据完成”带两个数量，项目服务记“删除项目完成”只带项目 ID。
+  - 文档同步：能力列表的「大模型渠道与调用」「项目档案与导入导出」两份已按新分工更新。
+- 没做的一处：`BrowserTaskRunner` 认识平台登录异常。它只有 3 个登录客户端在用、16 个发文客户端都不用，建议代码不改、第 2 步直接放 platform；等用户决定，详见方案「待确认」。
+- 验证（都在工作区的私有临时副本里跑 `mvn -o test`，没有改动 8010 正在使用的 `target/classes`）：
+  - 改前基线 637 项，1 项失败：既有的 `LLMStrategyRouterTest.shouldRejectDisabledExactTaskChannel`。
+  - 改后 639 项，仍只有这 1 项失败。
+  - 删除渠道的 3 个场景从 `GeoLlmChannelServiceTest` 移到新的 `LlmChannelDeletionBusinessTest`：“被方案使用时拒绝”“没被使用才删除”改为用 H2 和真实 Mapper 验证查询条件，“渠道不存在时不查方案”仍用替身。
+  - `GeoProjectInfoServiceDeleteProjectTest` 改名并移到 `application/project/ProjectDeletionBusinessTest`，原 4 个场景的断言不变，改为经真实事务代理执行；新增 2 项：最后删档案失败时前面已删的诊断数据整体回滚、三个参与方法脱离事务单独调用被拒绝。
+  - 两个控制器测试的删除用例改为核对新的删除 Business，HTTP 状态码和提示的断言不变。
+  - 按最终落位（控制器全放 boot、`BrowserTaskRunner` 放 platform）检查 import：主代码下层引用上层 0 处；控制器包以外没有类引用控制器。
+- 未验证：8010 没有重启，运行的仍是旧代码；没有做真实服务请求。回滚和外键顺序只在 H2 验证过，不代表 MySQL；并发加锁行为没有测试。
+- 注意：工作区原有的未提交改动（平台登录 Business、MCP 测试、`.test` 脚本）没有碰；配置和部署文件没有动。
+- 逐方法注释审计：
+
+| 方法 | 阶段数量与目的 | 方法说明 | 分段/编号 | 决策/兼容/生命周期说明 | 结果 |
+|---|---|---|---|---|---|
+| LlmChannelDeletionBusiness#deleteChannel | 三阶段：确认存在 → 确认没有方案在用 → 删除 | 通过：只删一行、快照不受影响、两类异常 | 通过：1、2、3 编号 | 通过：检查与删除同一事务、不悄悄改方案 | 通过 |
+| GeoDiagnosisPlanService#countPlansUsingChannel | 单阶段：统计引用该渠道的方案 | 通过：参数、返回 0 的含义、快照不算使用 | 不适用：单阶段 | 通过：行数即方案数的依据 | 通过 |
+| ProjectDeletionBusiness#deleteProject | 三阶段：锁定项目 → 删诊断数据 → 删档案 | 通过：同一事务、不删哪些数据、异常 | 通过：1、2、3 编号 | 通过：诊断数据必须先删的外键原因 | 通过 |
+| DiagnosisProjectDataDeleter#deleteProjectDiagnosisData | 两阶段：锁方案和任务 → 按外键顺序删除 | 通过：写哪七张表、筛选口径、回滚 | 通过：1、2 编号 | 通过：执行中的也删、后台执行器写回失败的去向、必须在调用方事务 | 通过 |
+| DiagnosisProjectDataDeleter#lockPlanIds | 单阶段：加锁查方案 ID | 通过（搬移，未改） | 不适用：单阶段 | 通过：锁的目的写在方法说明 | 通过 |
+| DiagnosisProjectDataDeleter#lockTaskIds | 单阶段：加锁查任务 ID | 通过（搬移，未改） | 不适用：单阶段 | 通过：两条归属路径与导出范围一致 | 通过 |
+| DiagnosisProjectDataDeleter#deleteTasks | 三阶段：删报告及回答分析 → 删诊断结果 → 删任务 | 通过（搬移） | 通过：搬移后补 1、2、3 编号 | 通过：每步为什么可以删写明 | 通过 |
+| DiagnosisProjectDataDeleter#deletePlans | 单阶段：先子表后方案 | 通过（搬移） | 不适用：同一目的的连续删除，补一条顺序说明 | 通过：渠道配置保留 | 通过 |
+| GeoProjectInfoService#lockProject | 两阶段：加锁读取 → 不存在则拒绝 | 通过：由私有改公开，写明必须在调用方事务 | 通过：两处分段注释 | 通过：`MANDATORY` 的原因 | 通过 |
+| GeoProjectInfoService#deleteProject | 单阶段：删档案行 | 通过：只写一张表、诊断数据由谁删、外键失败的后果 | 不适用：单阶段 | 通过：必须在调用方事务 | 通过 |
+| MgmtLlmChannelController#deleteChannel | 单阶段：转给删除用例 | 通过（只换了调用对象）：400、404 的含义 | 不适用：单阶段 | 不适用 | 通过 |
+| MgmtProjectInfoController#deleteProject | 单阶段：转给删除用例 | 通过（只换了调用对象） | 不适用：单阶段 | 不适用 | 通过 |
+
+  类注释：`LlmChannelDeletionBusiness`、`ProjectDeletionBusiness`、`DiagnosisProjectDataDeleter` 按模板新写；`GeoLlmChannelService`、`LlmChannelBusiness`、`GeoProjectInfoService`、`MgmtLlmChannelController` 由单行改为模板；`ProjectBusiness`、`MgmtProjectInfoController`、`GeoDiagnosisPlanService` 各改了相关条目。
+- 下一步：
+  1. 用户决定三件事：`BrowserTaskRunner` 按建议放 platform 还是改代码；第 2 步前未提交的改动是否先提交；`deploy/` 下部署文件是否同意跟着改。
+  2. 用户重启 8010 后可以手工核对两处：删除一个仍被诊断方案引用的模型，应提示方案数量且不删除；删除一个带诊断数据的项目，项目和诊断数据一并消失。
+  3. 之后做第 2 步（拆子工程）和第 3 步（统一接口前缀），按方案文档执行。
+
 ## 当前交接：`/mcp` 来源校验改为通用规则，浏览器扩展客户端能连（2026-12-03，纯后端，未重启、未提交）
 
 - 起因：用户在一个 MCP 客户端（用户称 WorkBuddy）里配置 `/mcp`，先 401（表里只有 8 个已吊销的回归令牌，用户随后在页面新建了 id=9），再 403。id=9 的最后使用时间已更新，说明令牌通过；查 SDK 2.2.0 字节码，`DefaultServerTransportSecurityValidator` 对带非空 Origin 且不在允许名单的请求返回 403（Host 不合格是 421），我们的名单为空。用临时监听（本机 8011，只打印安全请求头，已停）抓到客户端带 `Origin: chrome-extension://fegljpdmcelggklihkibdkbppbfgnlfa`、Chrome 158 的 User-Agent，即请求出自 Chrome 扩展。
