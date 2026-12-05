@@ -5,13 +5,12 @@ FROM ${BASE_REGISTRY}/library/maven:3.9.9-eclipse-temurin-17 AS build
 WORKDIR /build
 COPY pom.xml ./
 COPY deploy/maven-settings.xml ./
-# 工程是聚合工程：根目录 src 只剩建表脚本，代码在下面十个子工程目录里
+# 工程是聚合工程：根目录 src 只剩建表脚本，代码在下面九个子工程目录里
 COPY src ./src
 COPY colorful-common ./colorful-common
 COPY colorful-llm ./colorful-llm
 COPY colorful-prompt ./colorful-prompt
 COPY colorful-browser ./colorful-browser
-COPY colorful-platform ./colorful-platform
 COPY colorful-project ./colorful-project
 COPY colorful-content ./colorful-content
 COPY colorful-diagnosis ./colorful-diagnosis

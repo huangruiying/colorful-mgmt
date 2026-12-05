@@ -1,6 +1,6 @@
 package org.huangry.colorful.geo.boot.presentation.controller;
 
-import org.huangry.colorful.geo.platform.domain.service.login.PlatformBrowserLoginService;
+import org.huangry.colorful.geo.browser.domain.service.login.PlatformBrowserLoginService;
 import org.huangry.colorful.geo.common.enums.platform.DouyinIdentityVerificationMethod;
 import org.huangry.colorful.geo.common.enums.platform.PlatformBrowserLoginStatus;
 import org.huangry.colorful.geo.common.enums.platform.PlatformBrowserLoginTaskStatus;

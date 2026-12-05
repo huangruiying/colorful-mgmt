@@ -15,8 +15,8 @@ import org.huangry.colorful.geo.content.infrastructure.client.publish.strategy.b
 import org.huangry.colorful.geo.common.enums.platform.PlatformBrowserLoginStatus;
 import org.huangry.colorful.geo.common.exceptions.content.PublicationClientException;
 import org.huangry.colorful.geo.common.exceptions.content.PublicationOutcomeUnknownException;
-import org.huangry.colorful.geo.platform.infrastructure.repository.PlatformBrowserLoginDao;
-import org.huangry.colorful.geo.platform.infrastructure.repository.entity.PlatformBrowserLoginEntity;
+import org.huangry.colorful.geo.browser.infrastructure.repository.PlatformBrowserLoginDao;
+import org.huangry.colorful.geo.browser.infrastructure.repository.entity.PlatformBrowserLoginEntity;
 import org.springframework.stereotype.Component;
 
 import java.util.Arrays;

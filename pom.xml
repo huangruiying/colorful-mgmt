@@ -15,14 +15,13 @@
     <version>1.0.0-SNAPSHOT</version>
     <packaging>pom</packaging>
 
-    <!-- 聚合工程：按业务拆成 10 个子工程，仍打成一个服务，由 colorful-boot 组装启动 -->
+    <!-- 聚合工程：按业务拆成 9 个子工程，仍打成一个服务，由 colorful-boot 组装启动 -->
     <!-- 下面的顺序就是依赖层次，从下到上；子工程只能依赖排在自己前面的子工程 -->
     <modules>
         <module>colorful-common</module>
         <module>colorful-llm</module>
         <module>colorful-prompt</module>
         <module>colorful-browser</module>
-        <module>colorful-platform</module>
         <module>colorful-project</module>
         <module>colorful-content</module>
         <module>colorful-diagnosis</module>
@@ -65,11 +64,6 @@
             <dependency>
                 <groupId>org.huangry.colorful.mgmt</groupId>
                 <artifactId>colorful-browser</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>org.huangry.colorful.mgmt</groupId>
-                <artifactId>colorful-platform</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>

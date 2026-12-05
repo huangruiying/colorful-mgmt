@@ -29,9 +29,5 @@
             <groupId>org.huangry.colorful.mgmt</groupId>
             <artifactId>colorful-browser</artifactId>
         </dependency>
-        <dependency>
-            <groupId>org.huangry.colorful.mgmt</groupId>
-            <artifactId>colorful-platform</artifactId>
-        </dependency>
     </dependencies>
 </project>

@@ -10,8 +10,8 @@ import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Response;
 import com.microsoft.playwright.options.AriaRole;
 import java.util.function.Predicate;
-import org.huangry.colorful.geo.platform.infrastructure.repository.PlatformBrowserLoginDao;
-import org.huangry.colorful.geo.platform.infrastructure.repository.entity.PlatformBrowserLoginEntity;
+import org.huangry.colorful.geo.browser.infrastructure.repository.PlatformBrowserLoginDao;
+import org.huangry.colorful.geo.browser.infrastructure.repository.entity.PlatformBrowserLoginEntity;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

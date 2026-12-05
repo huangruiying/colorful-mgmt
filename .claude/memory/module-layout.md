@@ -6,7 +6,7 @@
 
 ## 总体决定
 
-- 按业务拆成 Maven 聚合工程：1 个父工程加 10 个子工程。仍是一个服务、一个端口，由启动工程组装全部子工程，不做成各自独立部署的服务。原因：全站共用一个登录会话和一个浏览器实例，删除项目要在同一个数据库事务里跨项目表和诊断表。
+- 按业务拆成 Maven 聚合工程：1 个父工程加 9 个子工程。仍是一个服务、一个端口，由启动工程组装全部子工程，不做成各自独立部署的服务。原因：全站共用一个登录会话和一个浏览器实例，删除项目要在同一个数据库事务里跨项目表和诊断表。
 - 包名是“模块名在前”（2026-12-05 用户决定）：每个子工程有自己唯一的包 `org.huangry.colorful.geo.<模块>`，下面再分 `presentation`、`application`、`domain`、`infrastructure` 四层，例如 `…geo.llm.domain.service.GeoLlmChannelService`。包里不再重复写模块名（不写 `application.llm`）。启动类 `GeoBoot` 留在根包 `org.huangry.colorful.geo`，它要扫描所有子工程。新建的类按所在子工程放进对应的包。
 - 项目约定和通用规范里写的 `domain/model`、`infrastructure/repository` 这类路径，都是相对各子工程自己的包。
 - 测试类和被测类放同一个包。有 3 个放在 boot 的测试因此用的是别的子工程的包名：`ResponsesStreamTest`、`LLMStrategyBeanTest` 在 `…geo.llm.infrastructure.client.strategy`，`McpSecurityConfigTest` 在 `…geo.mcp.presentation`。
@@ -19,20 +19,19 @@
 | `colorful-common` | 通用工具、分页模型，以及全部枚举和异常 | 无 |
 | `colorful-llm` | 大模型渠道与调用（它专用的 HTTP 客户端配置在 boot） | 无 |
 | `colorful-prompt` | 提示词模板 | 无 |
-| `colorful-browser` | 通用浏览器能力：打开和关闭浏览器、人工接管框架 | 无 |
-| `colorful-platform` | 平台登录与登录态、人工验证场景（平台清单是枚举，在 common） | browser |
+| `colorful-browser` | 靠浏览器做的事：打开和关闭浏览器、人工接管框架、人工验证场景、用浏览器登录各内容平台及登录态（平台清单是枚举，在 common） | 无 |
 | `colorful-project` | 项目档案、智能创建 | llm、prompt |
-| `colorful-content` | 内容优化、内容发布、各平台的发文操作 | llm、prompt、browser、platform |
+| `colorful-content` | 内容优化、内容发布、各平台的发文操作 | llm、prompt、browser |
 | `colorful-diagnosis` | 诊断方案、任务、报告 | llm、prompt、project、content |
-| `colorful-mcp` | MCP 入口与鉴权、令牌管理、各模块的 MCP 工具 | llm、platform、project、content、diagnosis |
+| `colorful-mcp` | MCP 入口与鉴权、令牌管理、各模块的 MCP 工具 | llm、browser、project、content、diagnosis |
 | `colorful-boot` | 启动类、全部控制器和全局异常处理、全部配置类、跨模块功能的 Business；配置文件、全部静态页面 | 全部 |
 
-层次从下到上：common → llm、prompt、browser → platform、project → content → diagnosis → mcp → boot。子工程只能依赖自己下层的子工程，不允许互相依赖，也不允许下层依赖上层。新增一条依赖前先确认方向，并更新上表。
+层次从下到上：common → llm、prompt、browser → project → content → diagnosis → mcp → boot。子工程只能依赖自己下层的子工程，不允许互相依赖，也不允许下层依赖上层。新增一条依赖前先确认方向，并更新上表。
 
 ## 放置规则
 
 - 控制器全部放 boot，包是 `…geo.boot.presentation.controller`，业务子工程里没有控制器。boot 能看到所有模块，接口入口和跨模块的协调都集中在这里。
-- 通用工具、分页模型，以及所有枚举和异常都放 common，不管属于哪个业务（2026-12-05 用户决定，取代当天早些时候“枚举和异常跟着业务走”的分法）。common 的包是 `…geo.common`：`utils`、`model`、`enums`、`exceptions`；枚举和异常再按所属模块分子包，如 `…geo.common.enums.diagnosis`、`…geo.common.exceptions.llm`。新增枚举、异常照此放。
+- 通用工具、分页模型，以及所有枚举和异常都放 common，不管属于哪个业务（2026-12-05 用户决定，取代当天早些时候“枚举和异常跟着业务走”的分法）。common 的包是 `…geo.common`：`utils`、`model`、`enums`、`exceptions`；枚举和异常再按所属业务分子包，如 `…geo.common.enums.diagnosis`、`…geo.common.exceptions.llm`。其中 `platform` 子包表示“内容平台相关”（平台清单、平台登录的状态和异常），登录和发文都在用，它不是子工程名。新增枚举、异常照此放。
 - 其余业务类跟着业务走：Business、领域 Service、领域模型、DAO、实体、后台任务，都放所属业务的子工程。被上层子工程引用是正常的单向依赖，不因此搬进 common。
 - 工具类进 common 要三条都满足：不含业务含义、没有运行状态、不带重的第三方库。名字像工具但认识业务的类留在业务里，例如 `LLMJsonOutputParser` 归 llm、`PromptTemplateRenderer` 归 prompt。
 - MCP 工具类集中放 mcp，不分散到各业务子工程。
@@ -52,13 +51,14 @@
 
 ### 浏览器自动化
 
-| 层 | 放哪里 |
+| 内容 | 放哪里 |
 |---|---|
-| 不认识任何平台和业务的通用能力 | browser |
-| 认识平台、多个业务共用：登录态、人工验证的识别规则 | platform |
+| 打开和关闭浏览器、人工接管框架、人工验证的识别规则、平台登录与登录态 | browser |
 | 只服务一个业务的平台操作，例如某平台怎么发文 | 该业务的子工程，目前是 content |
 
-通用层只提供入口和参数，平台差异由业务代码传入，不在通用层写按平台区分的分支，与 [人工接管约定](modules/browser-takeover.md) 一致。`BrowserTaskRunner` 认识平台登录异常、只有登录客户端在用，归 platform（2026-12-05 用户确认，代码不改）。通用浏览器能力不放 common：它带着接管弹窗、会话状态和 Playwright，放进 common 后看不出哪个模块在用浏览器。
+- 原来分成 browser（通用浏览器能力）和 platform（平台登录）两个子工程，2026-12-05 用户决定合并成一个，名字用 browser：两边都是浏览器自动化，目录结构相近；当初分开的理由（由编译器保证框架不引用平台枚举、它带着自己的接口）在枚举挪进 common、控制器挪进 boot 之后已经不成立。不叫 platform，是因为容易被理解成“基础平台”，而且和 content 里面向平台的发文分不清。
+- 合并后仍按包区分通用与平台相关：`…geo.browser.infrastructure.client.playwright` 及其 `takeover` 子包是通用部分，只提供入口和参数，不写按平台区分的分支，平台差异由调用方传入，与 [人工接管约定](modules/browser-takeover.md) 一致；`takeover.verification`、`infrastructure.client.login` 等包才认识平台。这条现在靠约定遵守，编译器不再拦。
+- 浏览器相关的代码不放 common：它带着接管弹窗、会话状态和 Playwright，放进 common 后看不出哪个模块在用浏览器。
 
 ## 跨模块功能
 
@@ -71,7 +71,7 @@
 
 ## 接口路径前缀
 
-- 接口路径第一段等于所属业务子工程的名字去掉 `colorful-`：`/llm`、`/prompt`、`/browser`、`/platform`、`/project`、`/content`、`/diagnosis`、`/mcp`。控制器虽然都在 boot，前缀仍按业务归属写；新增接口按此写。
+- 接口路径第一段等于所属业务子工程的名字去掉 `colorful-`：`/llm`、`/prompt`、`/browser`、`/project`、`/content`、`/diagnosis`、`/mcp`。控制器虽然都在 boot，前缀仍按业务归属写；新增接口按此写。
 - `/mcp` 协议入口是外部客户端已经配置的地址，不改。
 - 导入导出用 `/project/import-export`。
 - 把既有接口改成统一前缀属于接口契约变更，与拆工程分开实施，前端、测试、回归脚本和能力文档同步修改。

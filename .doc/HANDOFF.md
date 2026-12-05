@@ -2,6 +2,21 @@
 
 > 已讨论、暂不实施的想法记录在 [TODO.md](TODO.md)，接手时一并查看。
 
+## 当前交接：聚合工程——平台登录并入浏览器子工程，子工程从 10 个变成 9 个（2026-12-05，未重启、未提交）
+
+- 前情：包名调整和部署文件修改见下面两条，用户已提交（`64a93e6`、`feb3092`）。
+- 用户决定：`colorful-browser` 和 `colorful-platform` 看着内容相近，合并成一个，名字用 `colorful-browser`。
+- 做了什么：
+  - platform 的 13 个类和 9 个测试并入 browser，包名从 `…geo.platform.…` 改成 `…geo.browser.…`，共改写 56 个文件的包名引用；删除 `colorful-platform`。
+  - 父 POM 去掉这个子工程；content、boot 去掉对它的依赖（它们已经依赖 browser），mcp 改为依赖 browser。
+  - `deploy/Dockerfile` 去掉复制 `colorful-platform` 的那一行（这是合并的必然结果，合并前已向用户说明）。上传脚本用的是 `colorful-*`，不用改。
+  - common 里的 `enums.platform`、`exceptions.platform` 没有改名，它们表示“内容平台相关”。
+  - 同步改了：[放置约定](../.claude/memory/module-layout.md)（子工程表、层次、浏览器自动化一节、接口前缀）、[人工接管约定](../.claude/memory/modules/browser-takeover.md) 里人工验证子包的位置、[方案](项目迭代/全局-聚合工程拆分-方案.md)、两份能力文档的源码链接。
+- 验证：清掉各子工程旧的编译输出后，九个子工程编译通过；全量测试 639 项，只有既有的 `LLMStrategyRouterTest.shouldRejectDisabledExactTaskChannel` 失败（各子工程：common 34、llm 45、prompt 11、browser 88、project 21、content 137、diagnosis 137、mcp 32、boot 134）；协作文件检查 0 错误。
+- 没做：这一步之后没有重做启动冒烟和复制步骤的导出核对；8010 没有重启；镜像没有实际构建。
+- 接手注意：合并后“接管框架不引用平台、业务枚举”这条只能靠约定遵守，编译器不再拦（browser 看得见 common 里的平台枚举）。IntelliJ 需要重新导入 Maven 工程。
+- 下一步：用户重启 8010 做真实验证 → 在服务器上实际部署一次确认镜像能构建 → 第 3 步统一接口路径前缀。
+
 ## 当前交接：聚合工程——包名改为“模块名在前”，枚举和异常在 common 里按所属模块分包（2026-12-05，未重启、未提交）
 
 - 前情：拆成 10 个子工程、配置类全放 boot、枚举和异常全放 common 这几步见下一条，用户已提交（`6bbe3eb`）。本条是提交之后做的包名调整。

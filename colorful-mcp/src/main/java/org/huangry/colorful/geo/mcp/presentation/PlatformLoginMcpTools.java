@@ -2,7 +2,7 @@ package org.huangry.colorful.geo.mcp.presentation;
 
 import io.modelcontextprotocol.server.McpStatelessServerFeatures;
 import jakarta.annotation.Resource;
-import org.huangry.colorful.geo.platform.application.login.PlatformBrowserLoginBusiness;
+import org.huangry.colorful.geo.browser.application.login.PlatformBrowserLoginBusiness;
 import org.springframework.stereotype.Component;
 
 import java.util.List;

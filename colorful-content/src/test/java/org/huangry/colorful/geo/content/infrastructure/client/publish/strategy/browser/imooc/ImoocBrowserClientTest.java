@@ -4,7 +4,7 @@ import com.microsoft.playwright.Request;
 import org.huangry.colorful.geo.browser.infrastructure.client.playwright.PlaywrightBrowserComponent;
 import org.huangry.colorful.geo.common.exceptions.content.PublicationClientException;
 import org.huangry.colorful.geo.common.exceptions.content.PublicationOutcomeUnknownException;
-import org.huangry.colorful.geo.platform.infrastructure.repository.PlatformBrowserLoginDao;
+import org.huangry.colorful.geo.browser.infrastructure.repository.PlatformBrowserLoginDao;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 

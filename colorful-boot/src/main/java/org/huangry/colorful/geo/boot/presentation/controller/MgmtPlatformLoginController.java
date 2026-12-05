@@ -3,7 +3,7 @@ package org.huangry.colorful.geo.boot.presentation.controller;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.huangry.colorful.geo.platform.domain.service.login.PlatformBrowserLoginService;
+import org.huangry.colorful.geo.browser.domain.service.login.PlatformBrowserLoginService;
 import org.huangry.colorful.geo.common.enums.platform.DouyinIdentityVerificationMethod;
 import org.huangry.colorful.geo.common.enums.platform.PlatformBrowserLoginStatus;
 import org.huangry.colorful.geo.common.enums.platform.PlatformScanLoginMethod;

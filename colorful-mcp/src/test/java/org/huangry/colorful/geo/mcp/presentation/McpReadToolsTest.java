@@ -13,8 +13,8 @@ import org.huangry.colorful.geo.diagnosis.application.model.DiagnosisReportRespo
 import org.huangry.colorful.geo.diagnosis.application.model.DiagnosisTaskResponse;
 import org.huangry.colorful.geo.diagnosis.application.model.GenerateDiagnosisQuestionsRequest;
 import org.huangry.colorful.geo.diagnosis.application.model.LocalizeDiagnosisQuestionsRequest;
-import org.huangry.colorful.geo.platform.application.login.PlatformBrowserLoginBusiness;
-import org.huangry.colorful.geo.platform.application.login.model.PlatformLoginStatusResponse;
+import org.huangry.colorful.geo.browser.application.login.PlatformBrowserLoginBusiness;
+import org.huangry.colorful.geo.browser.application.login.model.PlatformLoginStatusResponse;
 import org.huangry.colorful.geo.project.application.ProjectBusiness;
 import org.huangry.colorful.geo.project.application.model.SuggestProjectProfileRequest;
 import org.huangry.colorful.geo.content.domain.model.ContentPublishRecord;

@@ -3,8 +3,8 @@ package org.huangry.colorful.geo.content.infrastructure.client.publish.strategy.
 import org.huangry.colorful.geo.browser.infrastructure.client.playwright.PlaywrightBrowserComponent;
 import org.huangry.colorful.geo.common.exceptions.content.PublicationClientException;
 import org.huangry.colorful.geo.common.exceptions.content.PublicationOutcomeUnknownException;
-import org.huangry.colorful.geo.platform.infrastructure.repository.PlatformBrowserLoginDao;
-import org.huangry.colorful.geo.platform.infrastructure.repository.entity.PlatformBrowserLoginEntity;
+import org.huangry.colorful.geo.browser.infrastructure.repository.PlatformBrowserLoginDao;
+import org.huangry.colorful.geo.browser.infrastructure.repository.entity.PlatformBrowserLoginEntity;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 

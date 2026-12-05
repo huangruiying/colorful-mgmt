@@ -7,7 +7,7 @@ import org.huangry.colorful.geo.common.exceptions.content.PublicationOutcomeUnkn
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import org.springframework.test.util.ReflectionTestUtils;
-import org.huangry.colorful.geo.platform.infrastructure.repository.PlatformBrowserLoginDao;
+import org.huangry.colorful.geo.browser.infrastructure.repository.PlatformBrowserLoginDao;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
