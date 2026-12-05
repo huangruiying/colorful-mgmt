@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>org.huangry.colorful.mgmt</groupId>
+        <artifactId>colorful-mgmt</artifactId>
+        <version>1.0.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>colorful-browser</artifactId>
+    <description>通用浏览器能力：打开和关闭浏览器、人工接管框架；不认识任何平台和业务</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.huangry.colorful.mgmt</groupId>
+            <artifactId>colorful-common</artifactId>
+        </dependency>
+
+        <!-- 浏览器自动化；知乎等平台的登录和发布都经它操作页面 -->
+        <dependency>
+            <groupId>com.microsoft.playwright</groupId>
+            <artifactId>playwright</artifactId>
+        </dependency>
+    </dependencies>
+</project>

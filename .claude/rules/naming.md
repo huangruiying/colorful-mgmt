@@ -1,7 +1,7 @@
 ---
 paths:
-  - "src/**/*.java"
-  - "src/**/*.js"
+  - "colorful-*/src/**/*.java"
+  - "colorful-*/src/**/*.js"
 ---
 
 # 命名规范

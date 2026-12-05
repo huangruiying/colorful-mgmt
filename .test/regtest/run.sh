@@ -7,7 +7,7 @@
 #    .test/regtest/run.sh                # 跑全部已走通平台（东方财富、简书、小红书）
 #    .test/regtest/run.sh JIANSHU       # 只跑简书（单平台快速验证）
 #    .test/regtest/run.sh XIAOHONGSHU   # 只跑小红书
-#    SKIP_MVN_COMPILE=1 .test/regtest/run.sh   # 跳过 mvn 编译，用已有 target/classes
+#    SKIP_MVN_COMPILE=1 .test/regtest/run.sh   # 跳过单独的 mvn 编译，用各子工程已有的 target/classes
 #  依赖:
 #    - IntelliJ 自带 Maven（默认路径，可用 MVN 环境变量覆盖）
 #    - 本地 MySQL 凭据（GEO_DB_*，见 .env.example；从 .test/regtest/.env 或环境变量读取）
@@ -41,17 +41,19 @@ fi
 if [ "${SKIP_MVN_COMPILE:-0}" != "1" ]; then
   echo "[regtest] mvn -o compile process-resources ..."
   "$MVN" -o compile process-resources -q \
-    || echo "[regtest][warn] mvn compile 失败，将使用已有 target/classes（如需重编请先在 IntelliJ 构建）"
+    || echo "[regtest][warn] mvn compile 失败，将使用各子工程已有的 target/classes（如需重编请先在 IntelliJ 构建）"
 fi
 
 # ---- 2) 生成依赖 classpath（缓存到 .cp，离线用 maven-dependency-plugin:3.7.0）----
 if [ "${SKIP_CP:-0}" != "1" ] || [ ! -f "$SCRIPT_DIR/.cp" ]; then
   echo "[regtest] 生成 classpath ..."
-  "$MVN" -o org.apache.maven.plugins:maven-dependency-plugin:3.7.0:build-classpath \
+  # 聚合工程：只对启动工程及它依赖的子工程执行。必须和 compile 放在同一次调用里，子工程之间的依赖才能解析到各自的 target/classes；
+  # 每个子工程都会写一次同一个文件，启动工程排在最后，留下的就是它的完整 classpath（含其余子工程的 target/classes）
+  "$MVN" -o -pl colorful-boot -am compile org.apache.maven.plugins:maven-dependency-plugin:3.7.0:build-classpath \
     -Dmdep.outputFile="$SCRIPT_DIR/.cp" -q \
     || { echo "[regtest][error] 生成 classpath 失败（离线 Maven 可能缺插件，请先 IntelliJ 联网拉取一次）"; exit 2; }
 fi
-CP="target/classes:$(cat "$SCRIPT_DIR/.cp")"
+CP="colorful-boot/target/classes:$(cat "$SCRIPT_DIR/.cp")"
 
 # ---- 3) 编译回归脚本 ----
 echo "[regtest] 编译 .test/regtest ..."

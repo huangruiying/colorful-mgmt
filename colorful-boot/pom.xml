@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>org.huangry.colorful.mgmt</groupId>
+        <artifactId>colorful-mgmt</artifactId>
+        <version>1.0.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>colorful-boot</artifactId>
+    <description>启动与组装：启动类、全部控制器、登录鉴权、跨模块功能、配置文件和静态页面</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.huangry.colorful.mgmt</groupId>
+            <artifactId>colorful-common</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.huangry.colorful.mgmt</groupId>
+            <artifactId>colorful-llm</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.huangry.colorful.mgmt</groupId>
+            <artifactId>colorful-prompt</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.huangry.colorful.mgmt</groupId>
+            <artifactId>colorful-browser</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.huangry.colorful.mgmt</groupId>
+            <artifactId>colorful-platform</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.huangry.colorful.mgmt</groupId>
+            <artifactId>colorful-project</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.huangry.colorful.mgmt</groupId>
+            <artifactId>colorful-content</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.huangry.colorful.mgmt</groupId>
+            <artifactId>colorful-diagnosis</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.huangry.colorful.mgmt</groupId>
+            <artifactId>colorful-mcp</artifactId>
+        </dependency>
+
+        <!-- 管理后台登录、会话与跨站请求防护，版本由 Spring Boot 管理 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
+
+        <!-- Spring 6 共用 RestTemplate 连接池，版本由 Spring Boot 管理；RestTemplateConfig 用它给大模型调用建 HTTP 客户端 -->
+        <dependency>
+            <groupId>org.apache.httpcomponents.client5</groupId>
+            <artifactId>httpclient5</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>com.mysql</groupId>
+            <artifactId>mysql-connector-j</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <!-- 可执行包沿用拆分前的名字 colorful-mgmt-版本.jar，只是输出目录变成 colorful-boot/target -->
+        <finalName>colorful-mgmt-${project.version}</finalName>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <configuration>
+                    <!-- Playwright 用 zipfs 打开自身 jar 解压 driver，无法读取 fat jar 内的嵌套 jar；启动时先解压为独立文件 -->
+                    <requiresUnpack>
+                        <dependency>
+                            <groupId>com.microsoft.playwright</groupId>
+                            <artifactId>driver-bundle</artifactId>
+                        </dependency>
+                    </requiresUnpack>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>

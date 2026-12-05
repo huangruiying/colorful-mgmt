@@ -1,6 +1,6 @@
 ---
 paths:
-  - "src/test/**/*"
+  - "colorful-*/src/test/**/*"
   - ".test/**/*"
   - ".claude/scripts/test_*.py"
 ---

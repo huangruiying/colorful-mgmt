@@ -2,6 +2,34 @@
 
 > 已讨论、暂不实施的想法记录在 [TODO.md](TODO.md)，接手时一并查看。
 
+## 当前交接：聚合工程第 2 步——已拆成 1 个父工程加 10 个子工程，部署文件待同意后再改（2026-12-05，未重启、未提交）
+
+- 前情：方案和拆之前要改的两处代码见下一条；那两处用户已提交（`86a28c2`）。本条是拆子工程本身。
+- 用户本轮确认：`BrowserTaskRunner` 放 platform、代码不改；建表脚本留在主目录；改完仍是一个应用、一个 Dockerfile、同一条部署命令。
+- 做了什么：
+  - 根目录 `pom.xml` 改成父工程（管版本、列子工程），新增 `colorful-common`、`llm`、`prompt`、`browser`、`platform`、`project`、`content`、`diagnosis`、`mcp`、`boot` 十个子工程的 POM。可执行包沿用原名，输出在 `colorful-boot/target/colorful-mgmt-1.0.0-SNAPSHOT.jar`。
+  - 按 [方案](项目迭代/全局-聚合工程拆分-方案.md) 的落位移动了 399 项：270 个主代码类、124 个测试类、`application.yml`、`static`、前端测试目录和两个空的分层标记文件。只换目录，文件内容和包名都没改；没有因为拆分改任何 Java 代码。
+  - 全部控制器、全局异常处理、登录鉴权、三个跨模块功能在 boot；建表脚本留在根目录 `src/main/resources/db/mysql/`，父工程把它配成各子工程的测试资源。
+  - 用户随后决定 `infrastructure/config` 下的配置类全部放 boot：线程池的 4 个类从 common 搬来，`RestTemplateConfig` 和 3 个要用到它的测试（`RestTemplateConfigTest`、`ResponsesStreamTest`、`LLMStrategyBeanTest`）从 llm 搬来，`httpclient5` 的依赖声明从 llm 挪到 boot。搬完全量测试仍是 639 项、只有既有的 1 项失败。
+  - 用户再决定 `infrastructure/common` 包下的 19 个枚举和 5 个异常全部放 common（原来分散在六个子工程），`PublicationPlatformTypeTest` 跟着搬。搬完全量测试仍是 639 项、只有既有的 1 项失败。此后各子工程的测试数：common 34、llm 45、prompt 11、browser 19、platform 69、project 21、content 137、diagnosis 137、mcp 32、boot 134；主代码类数：common 29、llm 25、prompt 8、browser 7、platform 13、project 10、content 61、diagnosis 59、mcp 24、boot 34。
+  - 同步改了：`.claude/rules` 六个规则文件的生效范围、[环境线索](../.claude/memory/runtime-env.md) 的路径和命令、[放置约定](../.claude/memory/module-layout.md)、12 份能力文档的源码链接、两个页面检查脚本的用法说明、`.test/regtest/run.sh` 的编译与 classpath 步骤。
+- 验证：
+  - 十个子工程首次编译全部通过；全量 `mvn -o test -Dmaven.test.failure.ignore=true` 共 639 项，只有既有的 `LLMStrategyRouterTest.shouldRejectDisabledExactTaskChannel` 失败，与拆分前一致（各子工程：common 14、llm 55、prompt 11、browser 19、platform 89、project 21、content 137、diagnosis 137、mcp 32、boot 124）。
+  - 前端测试 `node --test colorful-boot/src/test/js/*.cjs` 70 项全过；协作文件检查 0 错误，检查器自测 13 项通过。
+  - 可执行包里有 9 个子工程的 jar、启动类、`application.yml`、全部静态页面，`driver-bundle` 带解压标记。
+  - 启动冒烟（临时副本、内存数据库、随机端口，不碰真实库和 8010，用完已删）：应用能启动，13 个控制器、14 个数据访问接口注册上；未登录时的放行与拦截正确；登录后七个模块的列表接口都 200；删除不存在的模型、项目返回 404 和原提示；删除带诊断方案的项目返回 204 且数据删净。
+- 未验证或有限制：
+  - 8010 没有重启，运行的仍是拆分前的代码（PID 40076，从根目录旧的 `target/classes` 启动）。
+  - 冒烟用的是内存数据库：诊断任务、报告两个后台执行器用 MySQL 专有的 `GET_LOCK` 抢执行权，冒烟里一直报语法错误，只能在真实 MySQL 上确认。
+  - 镜像没有实际构建过；改后的构建命令在临时副本里离线跑通，原命令（带 `spring-boot:repackage`）在聚合工程下实测失败。
+- 还没做、等用户同意：`deploy/Dockerfile` 三行、`deploy/upload-code-to-server.sh` 几行、`.dockerignore` 一行，具体见方案的「部署文件要改的地方」。两个 compose 文件不用改。**同意并改完之前，这个分支不能用来部署。**
+- 接手注意：
+  - IntelliJ 需要重新导入 Maven 工程，启动配置改为运行 `colorful-boot` 里的 `GeoBoot`。
+  - 根目录的 `target/` 是拆分前的编译输出，8010 还在用，没有删；用户按新结构重启后可以删掉。不要在根目录执行 `mvn clean`（会删掉它）直到用户重启。
+  - `.test/regtest` 的回归源码在拆分前就编译不过（引用了 11-22 已搬走的包 `…publish.browser…`），这次没有修。
+  - `PublicationLoginStatus`、`StandbyExecutePolicy` 没有任何引用，原样搬移，是否删除待用户决定。
+- 下一步：用户同意后改部署文件 → 用户重启 8010 做真实验证 → 第 3 步统一接口路径前缀。
+
 ## 当前交接：单工程拆聚合工程——方案已确认并落盘，拆之前要改的两处代码已完成（2026-12-05，纯后端 + 文档，未重启、未提交）
 
 - 起因：用户要把单工程拆成聚合工程，要求模块独立、公共部分集中、接口路径前缀等于模块名。本次对话逐项讨论后确认方案，并要求落到 `.claude`，换模型、换机器后能接着做。

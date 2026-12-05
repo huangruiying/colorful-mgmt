@@ -1,6 +1,6 @@
 ---
 paths:
-  - "src/**/*.java"
+  - "colorful-*/src/**/*.java"
 ---
 
 # Java 注释硬性规则

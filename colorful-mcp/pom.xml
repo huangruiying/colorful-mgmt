@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>org.huangry.colorful.mgmt</groupId>
+        <artifactId>colorful-mgmt</artifactId>
+        <version>1.0.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>colorful-mcp</artifactId>
+    <description>MCP 入口与鉴权、令牌管理、各模块的 MCP 工具</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.huangry.colorful.mgmt</groupId>
+            <artifactId>colorful-common</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.huangry.colorful.mgmt</groupId>
+            <artifactId>colorful-llm</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.huangry.colorful.mgmt</groupId>
+            <artifactId>colorful-platform</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.huangry.colorful.mgmt</groupId>
+            <artifactId>colorful-project</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.huangry.colorful.mgmt</groupId>
+            <artifactId>colorful-content</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.huangry.colorful.mgmt</groupId>
+            <artifactId>colorful-diagnosis</artifactId>
+        </dependency>
+
+        <!-- /mcp 入口的令牌鉴权，版本由 Spring Boot 管理 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
+
+        <!-- MCP 服务：把后台功能作为工具提供给 agent 调用；用 Jackson 2 模块，与 Spring Boot 3.2 自带的 Jackson 一致 -->
+        <!-- SDK 声明的 Jackson、Reactor 版本较新，实际由 Spring Boot 管理为 2.15.3、3.6.0，已实测握手、列工具、调用工具可用 -->
+        <dependency>
+            <groupId>io.modelcontextprotocol.sdk</groupId>
+            <artifactId>mcp-core</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.modelcontextprotocol.sdk</groupId>
+            <artifactId>mcp-json-jackson2</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+</project>

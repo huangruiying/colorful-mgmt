@@ -1,6 +1,6 @@
 ---
 paths:
-  - "src/main/java/**/infrastructure/client/**/*"
+  - "colorful-*/src/main/java/**/infrastructure/client/**/*"
 ---
 
 # 外部报文建模

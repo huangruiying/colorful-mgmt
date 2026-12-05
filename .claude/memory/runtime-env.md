@@ -4,11 +4,11 @@
 
 ## 仓库可核对的位置
 
-- Java/Maven 约束查 `pom.xml`；服务与数据源查 `src/main/resources/application.yml`；IDE 配置在 `.idea/`，可能未入版本控制。
+- 工程是 Maven 聚合工程（2026-12-05 起）：版本与子工程清单查根目录 `pom.xml`，各子工程的依赖查 `colorful-*/pom.xml`；服务与数据源查 `colorful-boot/src/main/resources/application.yml`；启动类 `GeoBoot` 在 `colorful-boot`；IDE 配置在 `.idea/`，可能未入版本控制。
 - 本机服务端口配置为 8010，地址通常为 `http://127.0.0.1:8010`，是否启动查进程与端口。
 - 新库结构 `src/main/resources/db/mysql/001_init.sql`；迁移与服务器执行步骤在 `.doc/项目迭代/` 的 `*-改库.sql` 与 `*-服务器执行.md`，执行顺序见该目录 README。
 - 部署查 `deploy/docker-compose.yaml`、`deploy/upload-code-to-server.sh` 和 `deploy/rebuild.sh`。仓库名为 colorful-mgmt，但当前 REMOTE_DIR 仍为 `/root/colorful-geo-mgmt`，Compose 名称和库名仍含 geo。
-- 前端单测命令：`node --test src/test/js/*.cjs`；Java 定向测试可用 `-Dtest='A,B' -Dsurefire.failIfNoSpecifiedTests=false`，前提是核对实际 Maven/JDK。
+- 前端单测命令：`node --test colorful-boot/src/test/js/*.cjs`；Java 定向测试可用 `-Dtest='A,B' -Dsurefire.failIfNoSpecifiedTests=false`，前提是核对实际 Maven/JDK。全量 `mvn test` 在根目录执行；某个子工程的测试失败会让依赖它的子工程被跳过，要看全部结果时加 `-Dmaven.test.failure.ignore=true` 再按子工程汇总。可执行包在 `colorful-boot/target/colorful-mgmt-版本.jar`。
 
 ## 历史本机位置，未现场验证
 

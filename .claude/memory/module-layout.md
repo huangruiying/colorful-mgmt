@@ -2,7 +2,7 @@
 
 2026-12-05 与用户确认的目标工程结构和放置规则。新增或移动类、新建子工程、判断工具类／配置类／浏览器相关代码放哪里、新增跨模块依赖或跨模块功能、确定接口路径前缀时读取。分层、模型归属和命名仍按 [项目约定](project-conventions.md)，本文件只管“放在哪个子工程”。
 
-这是目标约束，不代表代码已经拆完。实施步骤、逐类落位清单见 [拆分方案](../../.doc/项目迭代/全局-聚合工程拆分-方案.md)，当前做到哪一步见 [交接](../../.doc/HANDOFF.md)。
+工程已在 2026-12-05 按本文件拆成子工程，接口路径前缀还没有统一。逐类落位清单和剩余步骤见 [拆分方案](../../.doc/项目迭代/全局-聚合工程拆分-方案.md)，当前做到哪一步见 [交接](../../.doc/HANDOFF.md)；是否仍与代码一致以仓库为准。
 
 ## 总体决定
 
@@ -14,52 +14,49 @@
 
 | 子工程 | 放什么 | 当前直接依赖（common 之外） |
 |---|---|---|
-| `colorful-common` | 通用工具、分页模型、线程池 | 无 |
-| `colorful-llm` | 大模型渠道与调用 | 无 |
+| `colorful-common` | 通用工具、分页模型，以及全部枚举和异常 | 无 |
+| `colorful-llm` | 大模型渠道与调用（它专用的 HTTP 客户端配置在 boot） | 无 |
 | `colorful-prompt` | 提示词模板 | 无 |
 | `colorful-browser` | 通用浏览器能力：打开和关闭浏览器、人工接管框架 | 无 |
-| `colorful-platform` | 平台清单、平台登录与登录态、人工验证场景 | browser |
+| `colorful-platform` | 平台登录与登录态、人工验证场景（平台清单是枚举，在 common） | browser |
 | `colorful-project` | 项目档案、智能创建 | llm、prompt |
 | `colorful-content` | 内容优化、内容发布、各平台的发文操作 | llm、prompt、browser、platform |
 | `colorful-diagnosis` | 诊断方案、任务、报告 | llm、prompt、project、content |
 | `colorful-mcp` | MCP 入口与鉴权、令牌管理、各模块的 MCP 工具 | llm、platform、project、content、diagnosis |
-| `colorful-boot` | 启动类、全部控制器和全局异常处理、登录鉴权、跨模块功能的 Business；配置文件、建表脚本、全部静态页面 | 全部 |
+| `colorful-boot` | 启动类、全部控制器和全局异常处理、全部配置类、跨模块功能的 Business；配置文件、全部静态页面 | 全部 |
 
 层次从下到上：common → llm、prompt、browser → platform、project → content → diagnosis → mcp → boot。子工程只能依赖自己下层的子工程，不允许互相依赖，也不允许下层依赖上层。新增一条依赖前先确认方向，并更新上表。
 
 ## 放置规则
 
 - 控制器全部放 boot，业务子工程里没有控制器。boot 能看到所有模块，接口入口和跨模块的协调都集中在这里。
-- 其余业务类跟着业务走：Business、领域 Service、领域模型、DAO、实体、后台任务，以及只属于一个业务的枚举和异常，都放所属业务的子工程。被上层子工程引用是正常的单向依赖，不因此搬进 common。
+- `infrastructure/common` 包下的类全部放 common：工具、分页模型，以及所有枚举和异常，不管属于哪个业务（2026-12-05 用户决定，取代当天早些时候“枚举和异常跟着业务走”的分法）。新增枚举、异常照此放进这个包和 common 子工程。
+- 其余业务类跟着业务走：Business、领域 Service、领域模型、DAO、实体、后台任务，都放所属业务的子工程。被上层子工程引用是正常的单向依赖，不因此搬进 common。
 - 工具类进 common 要三条都满足：不含业务含义、没有运行状态、不带重的第三方库。名字像工具但认识业务的类留在业务里，例如 `LLMJsonOutputParser` 归 llm、`PromptTemplateRenderer` 归 prompt。
 - MCP 工具类集中放 mcp，不分散到各业务子工程。
-- 静态页面、`application.yml`、建表脚本和前端测试都放 boot。
+- 静态页面、`application.yml` 和前端测试都放 boot。
+- 建表脚本留在根目录 `src/main/resources/db/mysql/`，不属于任何子工程（2026-12-05 用户要求留在主目录）：部署的 compose 文件按这个路径挂载它；各子工程的数据库测试经父工程配置的测试资源，按类路径 `db/mysql/001_init.sql` 读取；运行时不读它，所以不打进可执行包。
+- 可执行包沿用原来的名字，输出在 `colorful-boot/target/colorful-mgmt-版本.jar`。
 
 ### 配置类
 
-一个配置类不拆开，整类按内容决定去处：
+`infrastructure/config` 包下的配置类全部放 boot（2026-12-05 用户决定，取代当天早些时候“按给谁用分到 common、业务模块和 boot”的分法）。线程池、大模型专用的 HTTP 客户端、登录鉴权、首页跳转、字体缓存都在这里，以后加 Redis 这类配置也放 boot。业务子工程和 common 里不放配置类，要找配置只看 boot。
 
-| 情况 | 放哪里 |
-|---|---|
-| 多个模块在用 | common |
-| 只有一个模块在用，但内容通用 | common |
-| 只有一个模块在用，内容是专门为它定的 | 跟着那个模块 |
-| 整个应用的入口规则（登录鉴权、首页跳转、全局异常处理等） | boot |
-
-- 线程池统一写在 `ThreadPoolConfig`，放 common，不按模块拆：线程数是整个进程共享的预算，要在一处看全。
-- 以后加 Redis 这类任何模块都可能用的基础设施，配置放 common，只有一份。
-- `RestTemplateConfig` 是大模型专用的 HTTP 客户端，超时、证书校验开关和不重试都按模型调用设定，归 llm，别的模块不复用它。其他模块需要发 HTTP 请求时，在 common 另加通用客户端。
-- 放在哪个子工程不影响别的模块能否注入：所有 Bean 在同一个服务里。位置决定的是归谁管、按谁的需要调参数。
+- 放在 boot 不影响业务模块使用：所有 Bean 在同一个服务里，业务代码按名称注入线程池和 HTTP 客户端，注入的类型是 Spring 自带的，编译时不需要认识配置类。
+- 线程池统一写在 `ThreadPoolConfig`，不按模块拆：线程数是整个进程共享的预算，要在一处看全。
+- `RestTemplateConfig` 是大模型专用的 HTTP 客户端，超时、证书校验开关和不重试都按模型调用设定，别的模块不复用它。其他模块需要发 HTTP 请求时，在 boot 另加通用客户端。
+- 要用到配置类本身的测试跟着放 boot，例如 `RestTemplateConfigTest`、`ResponsesStreamTest`、`LLMStrategyBeanTest`。
+- 不在这个包里的两类不受影响：被业务代码按类型直接注入的属性类跟着业务，如 content 的 `PublicationBrowserProperties`；MCP 入口的两个配置类在 mcp 的 `presentation/mcp` 包。
 
 ### 浏览器自动化
 
 | 层 | 放哪里 |
 |---|---|
 | 不认识任何平台和业务的通用能力 | browser |
-| 认识平台、多个业务共用：平台清单、登录态、人工验证的识别规则 | platform |
+| 认识平台、多个业务共用：登录态、人工验证的识别规则 | platform |
 | 只服务一个业务的平台操作，例如某平台怎么发文 | 该业务的子工程，目前是 content |
 
-通用层只提供入口和参数，平台差异由业务代码传入，不在通用层写按平台区分的分支，与 [人工接管约定](modules/browser-takeover.md) 一致。通用浏览器能力不放 common：它带着接管弹窗、会话状态和 Playwright，放进 common 后看不出哪个模块在用浏览器。
+通用层只提供入口和参数，平台差异由业务代码传入，不在通用层写按平台区分的分支，与 [人工接管约定](modules/browser-takeover.md) 一致。`BrowserTaskRunner` 认识平台登录异常、只有登录客户端在用，归 platform（2026-12-05 用户确认，代码不改）。通用浏览器能力不放 common：它带着接管弹窗、会话状态和 Playwright，放进 common 后看不出哪个模块在用浏览器。
 
 ## 跨模块功能
 

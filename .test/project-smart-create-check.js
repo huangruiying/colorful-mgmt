@@ -1,5 +1,5 @@
 // 项目列表页「+ 创建项目」打开的对话式创建窗口回归；静态页面是真实源码，业务接口全部拦截（推荐结果是假数据，不调用模型、不写库）。
-// 用法：在仓库根目录起静态服务 python3 -m http.server 18765 --bind 127.0.0.1 --directory src/main/resources/static，
+// 用法：在仓库根目录起静态服务 python3 -m http.server 18765 --bind 127.0.0.1 --directory colorful-boot/src/main/resources/static，
 // 再用 playwright-cli run-code --filename 执行（或任一能把 page 传进来的 Playwright 运行器）。
 async page => {
     const origin = "http://127.0.0.1:18765", errors = [], checks = [], suggestBodies = [], createBodies = [];

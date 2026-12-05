@@ -1,5 +1,6 @@
 ---
 paths:
+  - "colorful-*/src/**/*"
   - "src/**/*"
   - "deploy/**/*"
   - ".test/**/*"
