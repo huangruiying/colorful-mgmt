@@ -36,7 +36,7 @@ class LlmChannelControllerTest {
     /** 页面选项来自实际注册集合，带策略中文名称和协议名称；厂商策略带密钥获取页，通用策略没有固定厂商时为空。 */
     @Test
     void shouldListRegisteredStrategyOptions() throws Exception {
-        mvc.perform(get("/llm-channels/strategies")).andExpect(status().isOk())
+        mvc.perform(get("/llm/channels/strategies")).andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].beanName").value("responsesApiCommonStrategy"))
                 .andExpect(jsonPath("$[0].displayName").value("通用兼容"))
                 .andExpect(jsonPath("$[0].apiKeyConsoleUrl").isEmpty())
@@ -53,12 +53,12 @@ class LlmChannelControllerTest {
     void shouldCreateAndListWithoutCredentials() throws Exception {
         LlmChannelResponse c = new LlmChannelResponse(); c.setId(1L); c.setKeyConfigured(true);
         when(business.saveChannel(isNull(), any())).thenReturn(c);
-        mvc.perform(post("/llm-channels").contentType("application/json").content("{}"))
+        mvc.perform(post("/llm/channels").contentType("application/json").content("{}"))
             .andExpect(status().isCreated()).andExpect(jsonPath("$.id").value(1))
             .andExpect(jsonPath("$.apiKey").doesNotExist())
             .andExpect(jsonPath("$.strategyName").doesNotExist());
         when(business.listChannels(null, 0, 20)).thenReturn(new PageResponse<>(List.of(c), 1, 0, 20));
-        mvc.perform(get("/llm-channels")).andExpect(status().isOk()).andExpect(jsonPath("$.total").value(1));
+        mvc.perform(get("/llm/channels")).andExpect(status().isOk()).andExpect(jsonPath("$.total").value(1));
     }
 
     /** 只更新状态，空状态必须拒绝而不是默认停用。 */
@@ -66,9 +66,9 @@ class LlmChannelControllerTest {
     void shouldChangeStateAndRejectMissingState() throws Exception {
         LlmChannelResponse c = new LlmChannelResponse(); c.setId(1L); c.setEnabled(false);
         when(business.changeEnabled(1L, false)).thenReturn(c);
-        mvc.perform(patch("/llm-channels/1/enabled").contentType("application/json").content("{\"enabled\":false}"))
+        mvc.perform(patch("/llm/channels/1/enabled").contentType("application/json").content("{\"enabled\":false}"))
             .andExpect(status().isOk()).andExpect(jsonPath("$.enabled").value(false));
-        mvc.perform(patch("/llm-channels/1/enabled").contentType("application/json").content("{}"))
+        mvc.perform(patch("/llm/channels/1/enabled").contentType("application/json").content("{}"))
             .andExpect(status().isBadRequest());
         verify(business, times(1)).changeEnabled(1L, false);
     }
@@ -76,22 +76,22 @@ class LlmChannelControllerTest {
     /** 删除成功返回 204；被方案使用返回 400 并带原因，不存在返回 404。 */
     @Test
     void shouldDeleteChannelAndReturnReadableErrors() throws Exception {
-        mvc.perform(delete("/llm-channels/1")).andExpect(status().isNoContent());
+        mvc.perform(delete("/llm/channels/1")).andExpect(status().isNoContent());
         verify(deletionBusiness).deleteChannel(1L);
         doThrow(new IllegalArgumentException("该模型正被 1 个诊断方案使用，请先从方案中移除")).when(deletionBusiness).deleteChannel(2L);
-        mvc.perform(delete("/llm-channels/2")).andExpect(status().isBadRequest())
+        mvc.perform(delete("/llm/channels/2")).andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.detail").value("该模型正被 1 个诊断方案使用，请先从方案中移除"));
         doThrow(new NoSuchElementException("模型渠道不存在")).when(deletionBusiness).deleteChannel(99L);
-        mvc.perform(delete("/llm-channels/99")).andExpect(status().isNotFound());
+        mvc.perform(delete("/llm/channels/99")).andExpect(status().isNotFound());
     }
 
     /** 记录缺失和编码冲突提供稳定状态码，不暴露数据库内容。 */
     @Test
     void shouldReturnReadableMissingAndDuplicateErrors() throws Exception {
         when(business.getChannel(99)).thenThrow(new NoSuchElementException("模型渠道不存在"));
-        mvc.perform(get("/llm-channels/99")).andExpect(status().isNotFound());
+        mvc.perform(get("/llm/channels/99")).andExpect(status().isNotFound());
         when(business.saveChannel(isNull(), any())).thenThrow(new DuplicateKeyException("内部 SQL"));
-        mvc.perform(post("/llm-channels").contentType("application/json").content("{}"))
+        mvc.perform(post("/llm/channels").contentType("application/json").content("{}"))
             .andExpect(status().isConflict()).andExpect(jsonPath("$.detail").value("渠道编码已存在"));
     }
 }

@@ -50,7 +50,7 @@ class MgmtBrowserTakeoverControllerTest {
         when(takeover.getExpiresAt()).thenReturn(Instant.parse("2026-10-31T02:10:00Z"));
         when(registry.listTakeovers()).thenReturn(List.of(takeover));
 
-        mvc.perform(get("/browser-takeovers")).andExpect(status().isOk())
+        mvc.perform(get("/browser/takeovers")).andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].takeoverId").value("id-1"))
                 .andExpect(jsonPath("$[0].title").value("搜狐号 · 预发布"))
                 .andExpect(jsonPath("$[0].reason").value("搜狐号要求对本浏览器做短信安全验证"))
@@ -64,8 +64,8 @@ class MgmtBrowserTakeoverControllerTest {
         when(takeover.readLatestFrame()).thenReturn(Optional.empty())
                 .thenReturn(Optional.of(new BrowserTakeoverFrame("aW1n", 1280, 900, 3)));
 
-        mvc.perform(get("/browser-takeovers/id-1/frame")).andExpect(status().isNoContent());
-        mvc.perform(get("/browser-takeovers/id-1/frame")).andExpect(status().isOk())
+        mvc.perform(get("/browser/takeovers/id-1/frame")).andExpect(status().isNoContent());
+        mvc.perform(get("/browser/takeovers/id-1/frame")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.sequence").value(3))
                 .andExpect(jsonPath("$.width").value(1280));
     }
@@ -75,7 +75,7 @@ class MgmtBrowserTakeoverControllerTest {
     void shouldReturnNotFoundWhenTakeoverFinished() throws Exception {
         when(registry.getTakeover("gone")).thenThrow(new NoSuchElementException("人工接管已结束或不存在"));
 
-        mvc.perform(get("/browser-takeovers/gone/frame")).andExpect(status().isNotFound())
+        mvc.perform(get("/browser/takeovers/gone/frame")).andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.detail").value("人工接管已结束或不存在"));
     }
 
@@ -84,7 +84,7 @@ class MgmtBrowserTakeoverControllerTest {
     void shouldForwardInputBatchAndRejectInvalidBatch() throws Exception {
         when(registry.getTakeover("id-1")).thenReturn(takeover);
 
-        mvc.perform(post("/browser-takeovers/id-1/inputs").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/browser/takeovers/id-1/inputs").contentType(MediaType.APPLICATION_JSON)
                         .content("[{\"type\":\"MOUSE_PRESSED\",\"clientTimeMillis\":1000.5,\"x\":10,\"y\":20},"
                                 + "{\"type\":\"MOUSE_RELEASED\",\"clientTimeMillis\":1080.25,\"x\":10,\"y\":20}]"))
                 .andExpect(status().isNoContent());
@@ -93,7 +93,7 @@ class MgmtBrowserTakeoverControllerTest {
                 new BrowserTakeoverInput(BrowserTakeoverInput.Type.MOUSE_RELEASED, 1080.25, 10, 20, 0, 0, null, null)));
 
         doThrow(new IllegalArgumentException("不支持的按键")).when(takeover).addInputs(any());
-        mvc.perform(post("/browser-takeovers/id-1/inputs").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/browser/takeovers/id-1/inputs").contentType(MediaType.APPLICATION_JSON)
                         .content("[{\"type\":\"KEY_PRESS\",\"clientTimeMillis\":1,\"key\":\"F5\"}]"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value("不支持的按键"));
@@ -104,7 +104,7 @@ class MgmtBrowserTakeoverControllerTest {
     void shouldAbandonTakeover() throws Exception {
         when(registry.getTakeover("id-1")).thenReturn(takeover);
 
-        mvc.perform(post("/browser-takeovers/id-1/abandon")).andExpect(status().isNoContent());
+        mvc.perform(post("/browser/takeovers/id-1/abandon")).andExpect(status().isNoContent());
 
         verify(takeover).abandon();
     }

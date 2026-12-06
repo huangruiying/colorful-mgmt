@@ -12,24 +12,24 @@ async page => {
         const request = route.request(), url = new URL(request.url()), path = url.pathname;
         if (path.startsWith("/admin/")) return route.continue();
         if (path === "/favicon.ico") return route.fulfill({status:204});
-        if (path === "/llm-channels/18" && request.method() === "PUT") {
+        if (path === "/llm/channels/18" && request.method() === "PUT") {
             modelSaves++;
             const body = request.postDataJSON();
             if (body.apiKey !== "" || body.channelCode !== model.channelCode || body.temperature !== null) throw new Error("模型编辑提交契约改变");
             return modelSaves === 1 ? route.fulfill({status:409, json:{detail:"测试：模型保存失败"}})
                 : route.fulfill({json:model});
         }
-        if (path === "/llm-channels/18/enabled") {
+        if (path === "/llm/channels/18/enabled") {
             enabled = request.postDataJSON().enabled;
             return route.fulfill({json:{...model, enabled}});
         }
         let body;
-        if (path === "/projects") body = {items:[project], total:1};
-        else if (path === "/llm-channels/strategies") body = [{beanName:model.strategyBeanName, protocolType:model.protocolType}];
-        else if (path === "/llm-channels/18") body = model;
-        else if (path === "/llm-channels") body = {items:[{...model, enabled}], total:1};
+        if (path === "/project") body = {items:[project], total:1};
+        else if (path === "/llm/channels/strategies") body = [{beanName:model.strategyBeanName, protocolType:model.protocolType}];
+        else if (path === "/llm/channels/18") body = model;
+        else if (path === "/llm/channels") body = {items:[{...model, enabled}], total:1};
         // 全局人工接管每 3 秒查询一次待接管列表（shared/browser-takeover.js），没有待接管时为空
-        else if (path === "/browser-takeovers") body = [];
+        else if (path === "/browser/takeovers") body = [];
         else throw new Error("未定义的测试接口：" + path);
         return route.fulfill({json:body});
     });

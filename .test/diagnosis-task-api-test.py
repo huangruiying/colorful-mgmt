@@ -123,7 +123,7 @@ def run(base_url, keep):
                 "providerCode": "local-qa", "strategyBeanName": strategy, "baseUrl": root + route,
                 "modelName": "qa-model", "apiKey": "dummy-local-placeholder", "temperature": None,
                 "maxTokens": 128, "score": -10000, "enabled": True}
-        return api("/llm-channels", body), body
+        return api("/llm/channels", body), body
 
     def question(index):
         """人工中立题避免品牌限制，问题不包含项目背景。"""
@@ -134,24 +134,24 @@ def run(base_url, keep):
         """每个场景独立保存方案，避免修改用户已有记录。"""
         body = {"name": prefix + " " + name, "projectId": project["id"], "repeatCount": repeat,
                 "channelIds": channel_ids, "questions": [question(index) for index in range(count)]}
-        return api("/diagnosis-plans", body), body
+        return api("/diagnosis/plans", body), body
 
     def create(plan_id, request_id=None, expected=None):
         """使用独立提交标识发起任务。"""
-        return api("/diagnosis-tasks", {"planId": plan_id, "requestId": request_id or uuid.uuid4().hex}, expected=expected)
+        return api("/diagnosis/tasks", {"planId": plan_id, "requestId": request_id or uuid.uuid4().hex}, expected=expected)
 
     def wait(task_id):
         """有界等待后台终态，不仅依赖创建接口或 HTTP 200。"""
         until = time.monotonic() + 25
         while time.monotonic() < until:
-            detail = api("/diagnosis-tasks/" + str(task_id))
+            detail = api("/diagnosis/tasks/" + str(task_id))
             if detail["status"] not in ("PENDING", "RUNNING"):
                 return detail
             time.sleep(0.15)
         raise AssertionError("任务未在 25 秒内结束")
 
     try:
-        project = api("/projects", {"name": prefix + " 项目", "websiteUrl": "https://example.invalid",
+        project = api("/project", {"name": prefix + " 项目", "websiteUrl": "https://example.invalid",
             "industry": "本地验收", "coreFeatures": "项目背景不能发送给被测模型", "targetAudience": "本地测试",
             "aliases": [], "competitors": [], "keywords": ["qa"]})
         chat, chat_body = model("chat", "chatCompletionsApiCommonStrategy", "/success-chat")
@@ -167,17 +167,17 @@ def run(base_url, keep):
         assert concurrent_tasks[1]["id"] == task["id"]
         success_body["name"] = prefix + " 已编辑方案"
         success_body["questions"][0]["text"] = "编辑后的问题不应改变旧任务"
-        api("/diagnosis-plans/" + str(success_plan["id"]), success_body, "PUT")
+        api("/diagnosis/plans/" + str(success_plan["id"]), success_body, "PUT")
         done = wait(task["id"])
         assert done["status"] == "SUCCEEDED" and done["progress"]["total"] == 8 and done["progress"]["succeeded"] == 8, (done["id"], done["status"], done["progress"])
         assert done["planName"].endswith("双协议成功")
         assert done["snapshot"]["questions"][0]["text"] == "独立采样问题 0"
         assert create(success_plan["id"], submit)["id"] == task["id"]
         passed.append("并发和重复提交只创建一个任务；方案编辑不改变历史快照；双协议 8 次全部成功")
-        sample_page = api("/diagnosis-tasks/" + str(task["id"]) + "/results?size=3&page=0")
+        sample_page = api("/diagnosis/tasks/" + str(task["id"]) + "/results?size=3&page=0")
         assert len(sample_page["items"]) == 3 and sample_page["total"] == 8
         assert "answerText" not in sample_page["items"][0] and "rawResponse" not in sample_page["items"][0]
-        sample = api("/diagnosis-tasks/" + str(task["id"]) + "/results/" + str(sample_page["items"][0]["id"]))
+        sample = api("/diagnosis/tasks/" + str(task["id"]) + "/results/" + str(sample_page["items"][0]["id"]))
         assert sample["answerText"].startswith("本地回答") and len(sample["citations"]) == 1
         assert sample["modelName"].startswith("actual-") and sample["usageInfo"]["total_tokens"] in (17, 19)
         assert "dummy-private-echo" not in sample["rawResponse"] and "api_key" not in sample["rawResponse"]
@@ -202,7 +202,7 @@ def run(base_url, keep):
         baseline = len(ModelStub.requests)
         drift = create(success_plan["id"])
         chat_body["maxTokens"] = 256
-        api("/llm-channels/" + str(chat["id"]), chat_body, "PUT")
+        api("/llm/channels/" + str(chat["id"]), chat_body, "PUT")
         drift_done = wait(drift["id"])
         assert drift_done["progress"]["failed"] >= 1
         assert len(ModelStub.requests) - baseline <= 4
@@ -210,10 +210,10 @@ def run(base_url, keep):
 
         browser_plan, _ = plan("浏览器验收", [browser["id"]], 12, 2)
         create(browser_plan["id"], submit, expected=400)
-        api("/diagnosis-tasks/999999999", expected=404)
-        api("/diagnosis-tasks/" + str(task["id"]) + "/results/999999999", expected=404)
-        api("/diagnosis-tasks/" + str(partial["id"]) + "/results/" + str(sample["id"]), expected=404)
-        api("/diagnosis-tasks?status=INVALID", expected=400)
+        api("/diagnosis/tasks/999999999", expected=404)
+        api("/diagnosis/tasks/" + str(task["id"]) + "/results/999999999", expected=404)
+        api("/diagnosis/tasks/" + str(partial["id"]) + "/results/" + str(sample["id"]), expected=404)
+        api("/diagnosis/tasks?status=INVALID", expected=400)
         passed.append("提交标识跨方案复用被拒绝；缺失任务、缺失回答、跨任务读取和非法状态均正确返回错误")
 
         trigger = "qa_diag_" + uuid.uuid4().hex[:12]

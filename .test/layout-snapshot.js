@@ -4,8 +4,8 @@ async page => {
     const origin = "http://127.0.0.1:18765";
     await page.route(origin + "/**", async route => {
         const path = new URL(route.request().url()).pathname;
-        if (path.startsWith("/admin/") && !path.startsWith("/admin/browser-login/platforms/")) return route.continue();
-        const array = path.includes("/browser-login/platforms/") || path.endsWith("/strategies");
+        if (path.startsWith("/admin/")) return route.continue();
+        const array = path.startsWith("/browser/login/platforms/") || path.endsWith("/strategies");
         return route.fulfill({json:array ? [] : {items:[], total:0}});
     });
     const pages = ["projects", "models", "diagnose", "diagnosis-tasks", "history-report", "contents", "publications", "browser-login", "effect-recovery"];

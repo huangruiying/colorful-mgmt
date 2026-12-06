@@ -3,8 +3,8 @@
  * 项目列表页「+ 创建项目」打开的创建窗口：像聊天一样一问一答建项目。先填名称和官网，点「继续」调用一次模型拿到全部字段的候选，
  * 之后每次问一个字段，候选默认选中，可以点选、「+ 自定义」，可选字段能跳过；回答留在对话里，可以「修改」；问完汇总确认再创建。
  * <p>是唯一的创建入口（2026-12-03 用户要求删掉原来手填的创建窗口和单独的「智能创建」按钮；模型不可用时可选「不用推荐，自己填写」逐题手填）。
- * 聊天式与一次推荐全部是用户选定的（2026-12-02）。推荐走 POST /projects/profile-suggestions，
- * 只返回候选不保存；创建仍走 POST /projects，成功后派发 project-created 事件，由 projects.js 刷新列表并提示新项目 ID。
+ * 聊天式与一次推荐全部是用户选定的（2026-12-02）。推荐走 POST /project/profile-suggestions，
+ * 只返回候选不保存；创建仍走 POST /project，成功后派发 project-created 事件，由 projects.js 刷新列表并提示新项目 ID。
  * 依赖 shared/http.js、dom.js、async.js、dialog.js，在 projects.js 之后加载。候选和回答一律按纯文本显示。</p>
  */
 (() => {
@@ -268,7 +268,7 @@
         try {
             await suggestions.run(async ({signal, isCurrent}) => {
                 const body = JSON.stringify({name:state.name, websiteUrl:state.websiteUrl});
-                const result = await request("/projects/profile-suggestions", {method:"POST", body, signal});
+                const result = await request("/project/profile-suggestions", {method:"POST", body, signal});
                 if (!isCurrent()) return;
                 for (const field of FIELDS) {
                     state.answers[field.key].candidates = (result[field.key] || []).map(text => ({text, selected:true, custom:false}));
@@ -495,7 +495,7 @@
         submit.textContent = "正在创建…";
         showMessage("smart-project-error");
         try {
-            const saved = await request("/projects", {method:"POST", body:JSON.stringify(readProject())});
+            const saved = await request("/project", {method:"POST", body:JSON.stringify(readProject())});
             creating = false;
             dialog.close();
             document.dispatchEvent(new CustomEvent("project-created", {detail:saved}));

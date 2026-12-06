@@ -49,7 +49,7 @@ class ContentOptimizationControllerTest {
     void 新建优化使用当前路径() throws Exception {
         when(optimizationBusiness.optimizeAndSave(any()))
                 .thenReturn(ContentOptimizationRecord.builder().id(7L).build());
-        mockMvc.perform(post("/content-optimize/optimize")
+        mockMvc.perform(post("/content/optimize/optimize")
                         .contentType("application/json")
                         .content("{\"title\":\"标题\",\"content\":\"正文\"}"))
                 .andExpect(status().isCreated());
@@ -63,7 +63,7 @@ class ContentOptimizationControllerTest {
         when(optimizationBusiness.listContentOptimizationRecords(0, 20))
                 .thenReturn(new PageResponse<>(List.of(), 0, 0, 20));
 
-        mockMvc.perform(get("/content-optimize/list"))
+        mockMvc.perform(get("/content/optimize/list"))
                 .andExpect(status().isOk());
 
         verify(optimizationBusiness).listContentOptimizationRecords(0, 20);
@@ -75,7 +75,7 @@ class ContentOptimizationControllerTest {
         when(optimizationBusiness.getContentOptimizationRecord(7L))
                 .thenReturn(new ContentOptimizationRecordDetail(
                         ContentOptimizationRecord.builder().id(7L).build(), List.of()));
-        mockMvc.perform(get("/content-optimize/detail/7"))
+        mockMvc.perform(get("/content/optimize/detail/7"))
                 .andExpect(status().isOk());
 
         verify(optimizationBusiness).getContentOptimizationRecord(7L);
@@ -132,7 +132,7 @@ class ContentOptimizationControllerTest {
      * @return 请求结果，供断言状态和失败原因
      */
     private ResultActions postOptimize() throws Exception {
-        return mockMvc.perform(post("/content-optimize/optimize")
+        return mockMvc.perform(post("/content/optimize/optimize")
                 .contentType("application/json")
                 .content("{\"title\":\"标题\",\"content\":\"正文\"}"));
     }

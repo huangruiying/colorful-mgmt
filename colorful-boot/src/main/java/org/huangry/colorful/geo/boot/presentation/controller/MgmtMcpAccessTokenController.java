@@ -21,7 +21,7 @@ import java.util.List;
  * MCP 令牌管理接口：「MCP 令牌」管理页新建、查看、吊销令牌
  *
  * 负责：
- * - GET /mcp-access-tokens 列出全部令牌，POST /mcp-access-tokens 新建令牌，POST /mcp-access-tokens/{id}/revoke 吊销令牌
+ * - GET /mcp/access-tokens 列出全部令牌，POST /mcp/access-tokens 新建令牌，POST /mcp/access-tokens/{id}/revoke 吊销令牌
  *
  * 核心入口：
  * - createMcpAccessToken(...)：管理页「+ 新建令牌」窗口提交时调用，响应里带一次令牌明文
@@ -29,6 +29,8 @@ import java.util.List;
  *
  * 约束：
  * - 走后台登录与跨站令牌校验，和其他管理接口一样；这些接口不能用 MCP 令牌调用
+ * - 路径在 /mcp/ 下，但只认 MCP 令牌的过滤链只匹配 /mcp 这一个地址（McpSecurityConfig），本接口归后台过滤链管；
+ *   McpSecurityConfigTest 守着这条边界，改任一处的路径匹配都要让它保持通过
  * - 令牌明文不写日志；参数错误 400、令牌不存在 404 由 GlobalExceptionHandler 统一处理
  *
  * 不负责：
@@ -36,7 +38,7 @@ import java.util.List;
  * </pre>
  */
 @RestController
-@RequestMapping("/mcp-access-tokens")
+@RequestMapping("/mcp/access-tokens")
 public class MgmtMcpAccessTokenController {
     @Resource
     private McpAccessTokenBusiness mcpAccessTokenBusiness;

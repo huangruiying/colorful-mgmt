@@ -6,9 +6,9 @@ async page => {
     page.on("response", response => { if (response.url().startsWith(origin + "/admin/") && response.status() >= 400) failures.push(response.status() + " " + response.url()); });
     await page.route(origin + "/**", async route => {
         const path = new URL(route.request().url()).pathname;
-        if (path.startsWith("/admin/") && !path.startsWith("/admin/browser-login/platforms/")) return route.continue();
+        if (path.startsWith("/admin/")) return route.continue();
         // 返回数组的接口：浏览器登录平台、调用策略、提示词列表；其余列表接口返回空分页
-        const returnsArray = path.includes("/browser-login/platforms/") || path.endsWith("/strategies") || path === "/prompt-templates";
+        const returnsArray = path.startsWith("/browser/login/platforms/") || path.endsWith("/strategies") || path === "/prompt/templates";
         return route.fulfill({json:returnsArray ? [] : {items:[], total:0}});
     });
     const pages = ["projects", "models", "diagnose", "diagnosis-tasks", "history-report", "contents", "publications", "browser-login", "effect-recovery", "project-info-import-export", "prompt-templates"];

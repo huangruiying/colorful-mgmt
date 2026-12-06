@@ -19,11 +19,28 @@ import java.time.Instant;
 import java.util.List;
 
 /**
- * 浏览器人工接管窗口的接口：管理页发现待接管、取服务器页面画面、转发用户操作和放弃接管。
- * <p>记录只在内存登记表中；已结束或不存在的接管返回 404，窗口据此关闭。画面与操作不写日志。</p>
+ * <pre>
+ * 浏览器人工接管窗口的接口：管理页发现待接管、取服务器页面画面、转发用户操作和放弃接管
+ *
+ * 负责：
+ * - GET /browser/takeovers 列出等待中的接管，GET /browser/takeovers/{takeoverId}/frame 取服务器页面的最新画面
+ * - POST /browser/takeovers/{takeoverId}/inputs 转发一批用户操作，POST /browser/takeovers/{takeoverId}/abandon 放弃接管
+ *
+ * 核心入口：
+ * - listTakeovers()：各管理页都引入的接管弹窗脚本（shared/browser-takeover.js）定时调用，发现待接管后弹出窗口
+ * - getTakeoverFrame(...)、addTakeoverInputs(...)、abandonTakeover(...)：接管窗口打开后取画面、转发操作，用户放弃时调用
+ *
+ * 约束：
+ * - 接管记录只在内存登记表中；已结束或不存在的接管返回 404，窗口据此关闭
+ * - 画面与操作不写日志
+ *
+ * 不负责：
+ * - 登记接管、截图和把操作送进服务器页面（BrowserTakeoverRegistry 及 takeover 包）
+ * - 什么时候需要人工、怎样算完成（各接管场景，如人工验证 HumanVerificationTakeover）
+ * </pre>
  */
 @RestController
-@RequestMapping("/browser-takeovers")
+@RequestMapping("/browser/takeovers")
 public class MgmtBrowserTakeoverController {
 
     @Resource

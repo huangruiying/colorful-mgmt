@@ -11,18 +11,18 @@ async page => {
     await page.route(origin + "/**", async route => {
         const request = route.request(), path = new URL(request.url()).pathname;
         if (path.startsWith("/admin/")) return route.continue();
-        if (path === "/projects/profile-suggestions") {
+        if (path === "/project/profile-suggestions") {
             suggestBodies.push(request.postDataJSON());
             return suggestMode === "fail" ? route.fulfill({status:502, json:{detail:"模型响应超时，请稍后重试或检查服务的统一 HTTP 超时配置"}})
                 : route.fulfill({json:suggestion});
         }
-        if (path === "/projects" && request.method() === "POST") {
+        if (path === "/project" && request.method() === "POST") {
             createBodies.push(request.postDataJSON());
             return createBodies.length === 1 ? route.fulfill({status:400, json:{detail:"测试：项目保存失败"}})
                 : route.fulfill({status:201, json:{id:21, name:"Olight"}});
         }
-        if (path === "/projects") return route.fulfill({json:{items:[], total:0}});
-        if (path === "/browser-takeovers") return route.fulfill({json:[]});
+        if (path === "/project") return route.fulfill({json:{items:[], total:0}});
+        if (path === "/browser/takeovers") return route.fulfill({json:[]});
         throw new Error("未定义的测试接口：" + path);
     });
     const dialog = page.locator("#smart-project-dialog");

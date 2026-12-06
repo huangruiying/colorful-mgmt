@@ -22,12 +22,37 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 /**
- * 独立 Playwright 登录接口；提供已接入平台的扫码与状态检测，不负责管理后台鉴权。
+ * <pre>
+ * 平台浏览器登录的接口：查看各内容平台的登录状态，用服务器上的浏览器以扫码、短信或账号密码登录平台，并检测已保存的登录态
+ *
+ * 负责：
+ * - GET /browser/login/platforms/login-statuses 列出各平台已保存的登录状态
+ * - POST /browser/login/platforms/{platform}/login 打开平台登录页；同一前缀下的 login/sms-code、login/sms、login/password 提交手机号、短信码或账号密码，
+ *   login/identity-verification/{method}、login/identity-verification/sms-code 处理抖音扫码后的身份验证，login/cancel 取消本次登录
+ * - GET /browser/login/platforms/{platform}/scan/login/result 查询登录进度，登录成功时服务端保存登录态
+ * - POST /browser/login/platforms/{platform}/check、POST /browser/login/platforms/logged-in/check 用已保存的登录态访问平台，更新实际登录状态
+ * - 登录流程失败时返回 400 和可读原因；打开登录页失败时的页面截图随响应返回登录弹窗，不写日志
+ *
+ * 核心入口：
+ * - listPlatforms(...)：「浏览器登录管理」页加载时调用
+ * - startLogin(...)、requestSmsCode(...)、submitSmsCode(...)、submitPasswordLogin(...)、selectIdentityVerificationMethod(...)、
+ *   submitIdentityVerificationCode(...)、readLoginProgress(...)、cancelLogin(...)：登录弹窗按登录步骤调用
+ * - checkLogin(...)、checkLoggedInPlatforms(...)：用户检测单个平台或批量检测已登录平台时调用
+ * - handleLoginError(...)：上述操作抛出 PlatformBrowserLoginException 时由 Spring 调用
+ *
+ * 约束：
+ * - 平台只接受已声明的平台枚举名，不接受任意站点地址
+ * - 响应一律禁止浏览器缓存；手机号、短信码、账号密码只交给当前浏览器任务，不落库、不写日志
+ *
+ * 不负责：
+ * - 管理后台自身的登录鉴权（AdminSecurityConfig）
+ * - 操作平台页面、核验账号和保存登录态（PlatformBrowserLoginService 及各登录客户端）
+ * </pre>
  */
 @Slf4j
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/admin/browser-login/platforms")
+@RequestMapping("/browser/login/platforms")
 public class MgmtPlatformLoginController {
 
     private final PlatformBrowserLoginService loginService;

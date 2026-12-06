@@ -13,12 +13,29 @@ import org.springframework.web.bind.annotation.*;
 import java.io.IOException;
 
 /**
- * 项目导入导出接口：把单个项目导出为 JSON 文件下载，或上传 JSON 文件导入为一个新项目。
- * <p>仅已登录管理员可用，沿用全局输入错误处理和 CSRF 防护；上传按 50 MiB 上限有界读取。</p>
- * <p>数据库约束不满足返回 400，数据库访问失败返回 500，两种情况导入都已回滚。</p>
+ * <pre>
+ * 项目导入导出接口：把单个项目导出为 JSON 文件下载，或上传 JSON 文件导入为一个新项目
+ *
+ * 负责：
+ * - GET /project/import-export/{projectId} 把项目导出为 JSON 附件，POST /project/import-export 上传 JSON 文件导入
+ * - 上传按 50 MiB 上限有界读取，超限的正文不会全部进入内存
+ * - 数据库约束不满足返回 400，数据库访问失败返回 500，两种情况导入都已回滚；提示不带 SQL、文件内容或连接信息
+ *
+ * 核心入口：
+ * - exportProject(...)、importProject(...)：「数据导入导出」页点导出、选择文件导入时调用
+ * - invalidArchiveData(...)、archiveStorageFailed(...)：导入导出抛出数据库异常时由 Spring 调用
+ *
+ * 约束：
+ * - 仅已登录管理员可用，沿用全局输入错误处理和跨站令牌校验
+ * - 导入读取失败不自动重发；同一文件重复提交成功会再建一份项目
+ *
+ * 不负责：
+ * - 文件解析、校验与写库（ProjectInfoImportExportBusiness 及其调用的领域服务）
+ * - 项目的创建、查询和删除（MgmtProjectInfoController）
+ * </pre>
  */
 @RestController
-@RequestMapping("project-info-import-export")
+@RequestMapping("project/import-export")
 @Slf4j
 public class MgmtProjectInfoImportExportController {
     @Resource

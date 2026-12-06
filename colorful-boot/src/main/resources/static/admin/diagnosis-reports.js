@@ -54,7 +54,7 @@
     async function readReportList(ticket) {
         const query = new URLSearchParams({page, size:PAGE_SIZE});
         if (byId("filter-status").value) query.set("status", byId("filter-status").value);
-        const result = await request("/diagnosis-reports?" + query, {signal:ticket.signal});
+        const result = await request("/diagnosis/reports?" + query, {signal:ticket.signal});
         if (!ticket.isCurrent()) return false;
         showMessage("report-error", "");
         const rows = byId("report-list"); rows.replaceChildren();
@@ -132,7 +132,7 @@
         select.replaceChildren(new Option("正在加载…", ""));
         if (!createDialog.open) createDialog.showModal();
         document.body.classList.add("task-dialog-open");
-        const items = await window.AdminPagination.listAll("/diagnosis-tasks", {signal:ticket.signal});
+        const items = await window.AdminPagination.listAll("/diagnosis/tasks", {signal:ticket.signal});
         if (!ticket.isCurrent() || !createDialog.open) return;
         // 只有已结束且有成功回答的任务才能生成报告，与服务端校验一致
         const tasks = items.filter(task => task.status === "SUCCEEDED" || task.status === "PARTIAL_FAILED");
@@ -154,7 +154,7 @@
         if (creating || !byId("create-task").value) return;
         creating = true; byId("submit-create").disabled = true; showMessage("create-error", "");
         try {
-            const created = await request("/diagnosis-reports/diagnosis-tasks/" + Number(byId("create-task").value),
+            const created = await request("/diagnosis/reports/diagnosis-tasks/" + Number(byId("create-task").value),
                 {method:"POST", body:JSON.stringify({reportLanguage:byId("create-language").value.trim()})});
             createDialog.close();
             showMessage("report-success", "已开始生成报告 #" + created.id + "，共 " + created.progress.total + " 条有效回答待判定。");
@@ -190,7 +190,7 @@
     async function readReportDetail(ticket) {
         if (!detailDialog.open) return false;
         const id = reportId;
-        const detail = await request("/diagnosis-reports/" + id, {signal:ticket.signal});
+        const detail = await request("/diagnosis/reports/" + id, {signal:ticket.signal});
         if (!ticket.isCurrent() || reportId !== id || !detailDialog.open) return false;
         showMessage("detail-error", "");
         report = detail;
@@ -398,7 +398,7 @@
         const owner = reportId;
         acting = true; showMessage("detail-error", ""); renderActions();
         try {
-            await request("/diagnosis-reports/" + owner + "/" + action, {method:"POST"});
+            await request("/diagnosis/reports/" + owner + "/" + action, {method:"POST"});
             if (reportId !== owner || !detailDialog.open) return;
             await Promise.all([detailPoller.refresh(), loadList()]);
         } catch (error) {
@@ -429,7 +429,7 @@
         byId("answer-note").textContent = "";
         if (!answerDialog.open) answerDialog.showModal();
         try {
-            const answer = await request("/diagnosis-tasks/" + taskId + "/results/" + resultId, {signal:ticket.signal});
+            const answer = await request("/diagnosis/tasks/" + taskId + "/results/" + resultId, {signal:ticket.signal});
             if (!ticket.isCurrent() || reportId !== owner || !detailDialog.open || !answerDialog.open) return;
             byId("answer-note").textContent = (answer.channelName || "—") + " · 问题：" + (answer.questionText || "—");
             MarkdownView.render(byId("answer-content"), answer.answerText || "无回答正文");

@@ -36,12 +36,12 @@ async page => {
         const url = new URL(route.request().url()), path = url.pathname;
         if (path.startsWith("/admin/")) return route.continue();
         if (path === "/favicon.ico") return route.fulfill({status:204});
-        if (path === "/diagnosis-reports/diagnosis-tasks/101") {
+        if (path === "/diagnosis/reports/diagnosis-tasks/101") {
             reportPosts++;
             await new Promise(resolve => { postRelease = resolve; notifyPost(); });
             return route.fulfill({json:report});
         }
-        if (path === "/diagnosis-reports/5") {
+        if (path === "/diagnosis/reports/5") {
             detailReads++;
             if (detailMode === "hold") {
                 await new Promise(resolve => { waiting.set("detail", resolve); held.get("detail")?.(); });
@@ -53,26 +53,26 @@ async page => {
             }
             return route.fulfill({json:detailMode === "running" ? {...report, status:"RUNNING"} : report});
         }
-        if (path === "/diagnosis-tasks/27/results/11" && holdAnswer) {
+        if (path === "/diagnosis/tasks/27/results/11" && holdAnswer) {
             await new Promise(resolve => { waiting.set("answer", resolve); held.get("answer")?.(); });
             return route.fulfill({status:503, json:{detail:"旧回答的过期错误"}}).catch(() => {});
         }
         let body;
-        if (path === "/diagnosis-reports") body = {items:[report], total:1};
-        else if (path === "/diagnosis-tasks") {
+        if (path === "/diagnosis/reports") body = {items:[report], total:1};
+        else if (path === "/diagnosis/tasks") {
             const pageNumber = Number(url.searchParams.get("page"));
             candidatePages.push(pageNumber);
             const items = url.searchParams.get("size") === "100"
                 ? Array.from({length:pageNumber === 0 ? 100 : 1}, (_, index) => ({...task, id:pageNumber * 100 + index + 1}))
                 : [task];
             body = {items, total:url.searchParams.get("size") === "100" ? 101 : 1};
-        } else if (path === "/diagnosis-tasks/27") body = task;
-        else if (path === "/diagnosis-tasks/27/results") body = {items:answers, total:2};
-        else if (/\/diagnosis-tasks\/27\/results\/(11|12)$/.test(path)) body = answers.find(answer => path.endsWith("/" + answer.id));
-        else if (path === "/diagnosis-plans") body = {items:[{id:1, name:"测试方案", projectName:"测试项目"}], total:1};
-        else if (path === "/llm-channels") body = {items:[], total:0};
+        } else if (path === "/diagnosis/tasks/27") body = task;
+        else if (path === "/diagnosis/tasks/27/results") body = {items:answers, total:2};
+        else if (/\/diagnosis\/tasks\/27\/results\/(11|12)$/.test(path)) body = answers.find(answer => path.endsWith("/" + answer.id));
+        else if (path === "/diagnosis/plans") body = {items:[{id:1, name:"测试方案", projectName:"测试项目"}], total:1};
+        else if (path === "/llm/channels") body = {items:[], total:0};
         // 全局人工接管每 3 秒查询一次待接管列表（shared/browser-takeover.js），没有待接管时为空
-        else if (path === "/browser-takeovers") body = [];
+        else if (path === "/browser/takeovers") body = [];
         else throw new Error("未定义的测试接口：" + path);
         return route.fulfill({json:body});
     });

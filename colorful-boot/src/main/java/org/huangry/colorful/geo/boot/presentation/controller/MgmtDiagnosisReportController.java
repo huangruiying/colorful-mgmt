@@ -12,11 +12,31 @@ import org.springframework.web.bind.annotation.*;
 
 
 /**
- * 诊断报告的管理接口：生成、查询诊断报告，以及暂停后的重试、忽略失败继续和已完成报告的重跑。
- * <p>生成和重跑都立即返回，判定与生成内容由后台执行器完成，关闭页面不影响生成。</p>
+ * <pre>
+ * 诊断报告的管理接口：生成、查询诊断报告，以及暂停后的重试、忽略失败继续和已完成报告的重跑
+ *
+ * 负责：
+ * - POST /diagnosis/reports/diagnosis-tasks/{diagnosisTaskId} 为一个诊断任务生成报告
+ * - GET /diagnosis/reports 分页查询报告，GET /diagnosis/reports/{id} 查看报告详情与内容
+ * - POST /diagnosis/reports/{id}/rejudge 重判没有判定成功的回答，POST /diagnosis/reports/{id}/regenerate-content 重新生成报告内容，
+ *   POST /diagnosis/reports/{id}/skip-failures 忽略失败继续
+ * - 数据库或快照异常返回 500 和固定提示，不透传 SQL 与内部数据
+ *
+ * 核心入口：
+ * - createReport(...)、listReports(...)、getReport(...)：「诊断报告」页生成报告、加载列表、打开详情时调用
+ * - rejudgeReport(...)、regenerateReportContent(...)、skipReportFailures(...)：报告暂停或完成后，用户在「诊断报告」页点对应操作时调用
+ * - storageFailed(...)：上述操作抛出数据访问或状态异常时由 Spring 调用
+ *
+ * 约束：
+ * - 生成和重跑都立即返回，判定与生成内容由后台执行器完成，关闭页面不影响生成
+ *
+ * 不负责：
+ * - 报告的段与状态规则、重跑和忽略失败的前置条件（DiagnosisReportBusiness 及其调用的领域服务）
+ * - 判定回答与生成报告内容（后台执行器 DiagnosisReportWorker）
+ * </pre>
  */
 @RestController
-@RequestMapping("/diagnosis-reports")
+@RequestMapping("/diagnosis/reports")
 public class MgmtDiagnosisReportController {
 	@Resource
 	private DiagnosisReportBusiness diagnosisReportBusiness;

@@ -16,7 +16,7 @@ test("读取 JSON 并保留调用方请求头、参数与取消信号", async ()
     const controller = new AbortController();
     const headers = new Headers({Accept:"application/problem+json", "X-Request-Id":"test-request"});
     const client = createClient(async (url, options) => {
-        assert.equal(url, "/projects");
+        assert.equal(url, "/project");
         assert.equal(options.headers.get("Accept"), "application/problem+json");
         assert.equal(options.headers.get("X-Request-Id"), "test-request");
         assert.equal(options.headers.has("Content-Type"), false);
@@ -24,7 +24,7 @@ test("读取 JSON 并保留调用方请求头、参数与取消信号", async ()
         assert.equal(options.cache, "no-store");
         return Response.json({total:0, items:[]});
     });
-    const body = await client.requestJson("/projects", {headers, signal:controller.signal});
+    const body = await client.requestJson("/project", {headers, signal:controller.signal});
     assert.equal(body.total, 0);
     assert.equal(body.items.length, 0);
     assert.equal(headers.has("Content-Type"), false);
@@ -39,7 +39,7 @@ test("JSON 写入保留方法和原始正文，补充默认请求头", async () 
         assert.equal(options.headers.get("Content-Type"), "application/json");
         return Response.json({id:12}, {status:201});
     });
-    assert.equal((await client.requestJson("/projects", {method:"POST", body:payload})).id, 12);
+    assert.equal((await client.requestJson("/project", {method:"POST", body:payload})).id, 12);
 });
 
 test("支持元组请求头并保留显式 Content-Type", async () => {
@@ -59,7 +59,7 @@ for (const [status, text] of [[204, null], [200, ""], [200, "  \n"]]) {
 
 test("HTTP 错误展示 ProblemDetail.detail 并保留状态", async () => {
     const client = createClient(async () => Response.json({detail:"渠道编码已存在"}, {status:409}));
-    await assert.rejects(client.requestJson("/llm-channels"), error => {
+    await assert.rejects(client.requestJson("/llm/channels"), error => {
         assert.equal(error.message, "渠道编码已存在");
         assert.equal(error.status, 409);
         assert.equal("body" in error, false);
@@ -83,7 +83,7 @@ test("网络失败保留原因，写操作不会自动重试", async () => {
     const cause = new TypeError("network unavailable");
     let calls = 0;
     const client = createClient(async () => { calls++; throw cause; });
-    await assert.rejects(client.requestJson("/projects", {method:"POST", body:"{}"}), error => {
+    await assert.rejects(client.requestJson("/project", {method:"POST", body:"{}"}), error => {
         assert.equal(error.message, "网络请求失败，请检查连接后重试");
         assert.equal(error.cause, cause);
         return true;

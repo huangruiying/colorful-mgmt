@@ -5,11 +5,11 @@ async page => {
     let csrfHeader;
     const pageErrors = [];
     page.on("pageerror", error => pageErrors.push(error.message));
-    await page.route("**/projects?**", route => route.fulfill({json: {items: [{id: 10, name: "演示项目"}], total: 1, page: 0, size: 20}}));
+    await page.route("**/project?**", route => route.fulfill({json: {items: [{id: 10, name: "演示项目"}], total: 1, page: 0, size: 20}}));
     await page.goto("http://127.0.0.1:18624/admin/project-info-import-export.html");
     await page.context().addCookies([{name: "XSRF-TOKEN", value: "synthetic-csrf", url: "http://127.0.0.1:18624"}]);
-    await page.route("**/project-info-import-export/10", route => route.fulfill({json: {format: "colorful-geo-project", version: 1, project: [{id: "9007199254740993", name: "演示项目"}]}}));
-    await page.route("**/project-info-import-export", async route => {
+    await page.route("**/project/import-export/10", route => route.fulfill({json: {format: "colorful-geo-project", version: 1, project: [{id: "9007199254740993", name: "演示项目"}]}}));
+    await page.route("**/project/import-export", async route => {
         importCalls++;
         csrfHeader = route.request().headers()["x-xsrf-token"];
         if (importCalls === 1) {

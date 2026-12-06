@@ -46,7 +46,7 @@
     }
     /** 完整读取方案与渠道；创建窗口读取取消后，不再更新选项和发起按钮。 */
     async function loadOptions({signal} = {}) {
-        const [plans, models] = await Promise.all([allItems("/diagnosis-plans", {signal}), allItems("/llm-channels", {signal})]);
+        const [plans, models] = await Promise.all([allItems("/diagnosis/plans", {signal}), allItems("/llm/channels", {signal})]);
         signal?.throwIfAborted();
         channels = models;
         const selected = byId("filter-plan").value;
@@ -66,7 +66,7 @@
         const query = new URLSearchParams({page, size:10});
         if (byId("filter-plan").value) query.set("planId", byId("filter-plan").value);
         if (byId("filter-status").value) query.set("status", byId("filter-status").value);
-        const result = await request("/diagnosis-tasks?" + query, {signal:ticket.signal});
+        const result = await request("/diagnosis/tasks?" + query, {signal:ticket.signal});
         if (!ticket.isCurrent()) return false;
         showMessage("task-error", "");
         const rows = byId("task-list");
@@ -112,7 +112,7 @@
             overview(byId("create-preview"), [["本轮配置", "请选择方案", true]]);
             return;
         }
-        const detail = await request("/diagnosis-plans/" + id, {signal:ticket.signal});
+        const detail = await request("/diagnosis/plans/" + id, {signal:ticket.signal});
         if (!ticket.isCurrent() || !createDialog.open) return;
         preview = detail;
         const count = detail.questions.length * detail.channelIds.length * detail.repeatCount;
@@ -144,7 +144,7 @@
         byId("create-plan").disabled = true;
         showMessage("create-error", "");
         try {
-            const task = await request("/diagnosis-tasks", {method:"POST", body:JSON.stringify({planId:preview.id, requestId:submissionId(preview.id)})});
+            const task = await request("/diagnosis/tasks", {method:"POST", body:JSON.stringify({planId:preview.id, requestId:submissionId(preview.id)})});
             memorySubmission = null;
             try { sessionStorage.removeItem(pendingKey); } catch { /* 创建成功不受浏览器存储权限影响。 */ }
             createDialog.close();
@@ -191,7 +191,7 @@
     async function readTaskDetail(ticket) {
         if (!detailDialog.open) return false;
         const id = taskId;
-        const task = await request("/diagnosis-tasks/" + id, {signal:ticket.signal});
+        const task = await request("/diagnosis/tasks/" + id, {signal:ticket.signal});
         if (!ticket.isCurrent() || !detailDialog.open || taskId !== id) return false;
         showMessage("detail-error", "");
         byId("restart-task").hidden = !["FAILED", "PARTIAL_FAILED"].includes(task.status);
@@ -227,7 +227,7 @@
         const query = new URLSearchParams({page:resultPage, size:20});
         if (byId("result-status").value) query.set("status", byId("result-status").value);
         if (byId("result-channel").value) query.set("channelId", byId("result-channel").value);
-        const result = await request("/diagnosis-tasks/" + id + "/results?" + query, {signal:ticket.signal});
+        const result = await request("/diagnosis/tasks/" + id + "/results?" + query, {signal:ticket.signal});
         if (!ticket.isCurrent() || !detailDialog.open || taskId !== id) return;
         const rows = byId("result-list");
         rows.replaceChildren();
@@ -255,7 +255,7 @@
             showMessage("answer-error", "");
             if (!answerDialog.open) answerDialog.showModal();
         }
-        const result = await request("/diagnosis-tasks/" + owner + "/results/" + id, {signal:ticket.signal});
+        const result = await request("/diagnosis/tasks/" + owner + "/results/" + id, {signal:ticket.signal});
         if (!ticket.isCurrent() || !detailDialog.open || !answerDialog.open || informationDialog.open || taskId !== owner || answerId !== id) return;
         showMessage("answer-error", "");
         answerStatus = result.status;
@@ -397,7 +397,7 @@
         byId("restart-task").disabled = true;
         showMessage("detail-error", "");
         try {
-            await request("/diagnosis-tasks/" + id + "/restart", {method:"POST"});
+            await request("/diagnosis/tasks/" + id + "/restart", {method:"POST"});
             showMessage("task-success", "任务 #" + id + " 的非成功结果已重新排队，成功回答保留。");
             if (detailDialog.open && taskId === id) {
                 resultPage = 0;

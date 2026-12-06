@@ -19,9 +19,9 @@ import org.huangry.colorful.geo.common.enums.llm.LLMProtocolType;
  * 模型列表页的接口：模型渠道的创建、编辑、查询、启停和删除，以及可选调用策略的列表
  *
  * 负责：
- * - GET /llm-channels/strategies 返回实际注册的调用策略，供配置页选择
- * - POST、PUT、GET、PATCH /llm-channels 创建、编辑、查询和启停渠道
- * - DELETE /llm-channels/{id} 删除渠道
+ * - GET /llm/channels/strategies 返回实际注册的调用策略，供配置页选择
+ * - POST、PUT、GET、PATCH /llm/channels 创建、编辑、查询和启停渠道
+ * - DELETE /llm/channels/{id} 删除渠道
  * - 渠道编码重复时返回 409，不暴露数据库异常内容
  *
  * 核心入口：
@@ -36,7 +36,7 @@ import org.huangry.colorful.geo.common.enums.llm.LLMProtocolType;
  * </pre>
  */
 @RestController
-@RequestMapping("/llm-channels")
+@RequestMapping("/llm/channels")
 public class MgmtLlmChannelController {
     @Resource
     private LlmChannelBusiness business;

@@ -1,7 +1,7 @@
 "use strict";
 /**
  * 提示词管理页：选择提示词，编辑当前版本并保存为新版本，查看可用变量，载入历史版本后再保存即回滚。
- * <p>可维护的提示词与变量来自 /prompt-templates（后端 PromptTemplateKey）；保存总是新增一版，校验不通过时显示后端给出的原因。
+ * <p>可维护的提示词与变量来自 /prompt/templates（后端 PromptTemplateKey）；保存总是新增一版，校验不通过时显示后端给出的原因。
  * 切换提示词、载入旧版本或离开页面前，有未保存的修改会先确认。</p>
  */
 (() => {
@@ -17,7 +17,7 @@
 
     /** 读取可维护的提示词并填进下拉框，打开地址里 ?key= 指定的提示词，没有指定时打开第一个。 */
     async function loadPromptList() {
-        const items = await request("/prompt-templates");
+        const items = await request("/prompt/templates");
         select.replaceChildren(...items.map(item => new Option(item.title + (item.version == null ? "（未配置）" : ""), item.key)));
         const wanted = new URLSearchParams(location.search).get("key");
         select.value = items.some(item => item.key === wanted) ? wanted : items[0]?.key || "";
@@ -32,8 +32,8 @@
         const ticket = ++openTicket;
         showMessage("prompt-error", ""); showMessage("prompt-success", "");
         const [prompt, versions] = await Promise.all([
-            request("/prompt-templates/" + encodeURIComponent(key)),
-            request("/prompt-templates/" + encodeURIComponent(key) + "/versions")]);
+            request("/prompt/templates/" + encodeURIComponent(key)),
+            request("/prompt/templates/" + encodeURIComponent(key) + "/versions")]);
         if (ticket !== openTicket) return;
         selected = prompt;
         loadedContent = prompt.content || "";
@@ -91,7 +91,7 @@
         if (dirty() && !await window.AdminDialogs.confirm({kicker:"载入旧版本", title:"编辑框里有未保存的修改，确定载入吗？",
             message:"载入旧版本会覆盖编辑框里的内容。", confirmText:"载入", destructive:true})) return;
         const owner = selected.key;
-        const prompt = await request("/prompt-templates/" + encodeURIComponent(owner) + "/versions/" + version);
+        const prompt = await request("/prompt/templates/" + encodeURIComponent(owner) + "/versions/" + version);
         if (selected?.key !== owner) return;
         editor.value = prompt.content;
         showMessage("prompt-error", "");
@@ -105,7 +105,7 @@
         saving = true; renderButtons(); showMessage("prompt-error", ""); showMessage("prompt-success", "");
         const owner = selected.key;
         try {
-            const saved = await request("/prompt-templates/" + encodeURIComponent(owner) + "/versions",
+            const saved = await request("/prompt/templates/" + encodeURIComponent(owner) + "/versions",
                 {method:"POST", body:JSON.stringify({content:editor.value})});
             if (selected?.key !== owner) return;
             await openPrompt(owner);
@@ -120,7 +120,7 @@
 
     /** 保存后刷新下拉框里的“未配置”标记。 */
     async function refreshOptionTitles() {
-        const items = await request("/prompt-templates");
+        const items = await request("/prompt/templates");
         for (const option of select.options) {
             const item = items.find(candidate => candidate.key === option.value);
             if (item) option.textContent = item.title + (item.version == null ? "（未配置）" : "");

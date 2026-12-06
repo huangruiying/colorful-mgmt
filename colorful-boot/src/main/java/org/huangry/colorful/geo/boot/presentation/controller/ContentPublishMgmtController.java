@@ -25,11 +25,33 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 /**
- * 内容发布接口；提供平台选项、预发布动作及本地发布记录管理，不删除平台上的草稿或文章。
+ * <pre>
+ * 内容发布记录的管理接口：查可预发布的平台、把确认稿提交预发布、分页查询和删除本地发布记录
+ *
+ * 负责：
+ * - 接收「内容优化记录」页预发布弹窗和「发布记录」页的请求，交给 ContentPublishBusiness 处理
+ * - 记录请求与响应的记录 ID、平台、状态、正文长度和数量等摘要日志，不记录正文
+ * - 发布记录的状态不允许当前操作时（如仍在执行，ContentPublishBusiness 抛出 IllegalStateException）返回 409 并带原因
+ *
+ * 核心入口：
+ * - listConfiguredPlatforms()：GET /content/publish/platforms，打开预发布弹窗时调用
+ * - prePublish(...)：POST /content/publish/{id}/pre-publish，用户确认最终稿和平台后调用
+ * - listContentPublishRecords(...)：GET /content/publish/list，「发布记录」页分页加载时调用
+ * - listContentPublishTitles()：GET /content/publish/titles，「发布记录」页的文章下拉框加载时调用
+ * - deleteContentPublishRecord(...)：DELETE /content/publish/detail/{id}，「发布记录」页删除一条记录时调用
+ * - processingRecord(...)：上述操作抛出 IllegalStateException 时由 Spring 调用
+ *
+ * 约束：
+ * - 只管理本地发布记录，不删除平台上的草稿或文章
+ *
+ * 不负责：
+ * - 内容优化记录（ContentOptimizationController）
+ * - 建立待预发布记录的规则（ContentPublishBusiness）；到各平台创建草稿由后台执行器 ContentPrePublishWorker 逐条完成
+ * </pre>
  */
 @RestController
 @Slf4j
-@RequestMapping("content-publish")
+@RequestMapping("content/publish")
 public class ContentPublishMgmtController {
 
     @Resource

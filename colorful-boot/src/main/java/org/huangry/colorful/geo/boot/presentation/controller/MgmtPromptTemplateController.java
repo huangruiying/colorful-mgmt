@@ -13,11 +13,30 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 /**
- * 提示词管理接口：列出可维护的提示词，查看当前版本与历史版本，保存新版本。
- * <p>保存总是新增一版、不覆盖，旧版本可载入后再保存实现回滚；校验失败返回 400，提示词或版本不存在返回 404。</p>
+ * <pre>
+ * 提示词管理接口：列出可维护的提示词，查看当前版本与历史版本，保存新版本
+ *
+ * 负责：
+ * - GET /prompt/templates 列出提示词，GET /prompt/templates/{promptKey} 查看当前版本
+ * - GET /prompt/templates/{promptKey}/versions 列出历史版本，GET /prompt/templates/{promptKey}/versions/{version} 查看某一版
+ * - POST /prompt/templates/{promptKey}/versions 把编辑后的内容保存为新版本
+ * - 数据库异常返回 500 和固定提示，不透传 SQL 与内部数据
+ *
+ * 核心入口：
+ * - listPromptTemplates()、getPromptTemplate(...)、listPromptTemplateVersions(...)、getPromptTemplateVersion(...)、
+ *   createPromptTemplateVersion(...)：「提示词管理」页加载列表、打开提示词、载入历史版本和保存时调用
+ * - storageFailed(...)：上述操作抛出数据访问异常时由 Spring 调用
+ *
+ * 约束：
+ * - 保存总是新增一版、不覆盖；旧版本可载入后再保存，实现回滚
+ * - 校验失败返回 400，提示词或版本不存在返回 404，由 GlobalExceptionHandler 统一处理
+ *
+ * 不负责：
+ * - 提示词内容与变量的校验、版本号规则（PromptTemplateBusiness 及其调用的领域服务）
+ * </pre>
  */
 @RestController
-@RequestMapping("/prompt-templates")
+@RequestMapping("/prompt/templates")
 public class MgmtPromptTemplateController {
 	@Resource
 	private PromptTemplateBusiness promptTemplateBusiness;

@@ -34,7 +34,7 @@ class MgmtMcpAccessTokenControllerTest {
         when(business.createMcpAccessToken(new CreateMcpAccessTokenRequest("本机 Cursor")))
                 .thenReturn(new CreatedMcpAccessTokenResponse(token(null), "cmgmt_plain"));
 
-        mvc.perform(post("/mcp-access-tokens").contentType(MediaType.APPLICATION_JSON).content("{\"tokenName\":\"本机 Cursor\"}"))
+        mvc.perform(post("/mcp/access-tokens").contentType(MediaType.APPLICATION_JSON).content("{\"tokenName\":\"本机 Cursor\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.plainToken").value("cmgmt_plain"))
                 .andExpect(jsonPath("$.token.tokenName").value("本机 Cursor"))
@@ -48,12 +48,12 @@ class MgmtMcpAccessTokenControllerTest {
         when(business.listMcpAccessTokens()).thenReturn(List.of(token(null)));
         when(business.revokeMcpAccessToken(3L)).thenReturn(token(CREATED_AT.plusHours(1)));
 
-        mvc.perform(get("/mcp-access-tokens")).andExpect(status().isOk())
+        mvc.perform(get("/mcp/access-tokens")).andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value(3))
                 .andExpect(jsonPath("$[0].tokenPrefix").value("cmgmt_abcdef"))
                 .andExpect(jsonPath("$[0].revokedAt").doesNotExist())
                 .andExpect(jsonPath("$[0].plainToken").doesNotExist());
-        mvc.perform(post("/mcp-access-tokens/3/revoke")).andExpect(status().isOk())
+        mvc.perform(post("/mcp/access-tokens/3/revoke")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.revokedAt").exists());
     }
 
@@ -63,9 +63,9 @@ class MgmtMcpAccessTokenControllerTest {
         when(business.createMcpAccessToken(any())).thenThrow(new IllegalArgumentException("请填写令牌名称"));
         when(business.revokeMcpAccessToken(9L)).thenThrow(new NoSuchElementException("MCP 令牌不存在"));
 
-        mvc.perform(post("/mcp-access-tokens").contentType(MediaType.APPLICATION_JSON).content("{\"tokenName\":\" \"}"))
+        mvc.perform(post("/mcp/access-tokens").contentType(MediaType.APPLICATION_JSON).content("{\"tokenName\":\" \"}"))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.detail").value("请填写令牌名称"));
-        mvc.perform(post("/mcp-access-tokens/9/revoke"))
+        mvc.perform(post("/mcp/access-tokens/9/revoke"))
                 .andExpect(status().isNotFound()).andExpect(jsonPath("$.detail").value("MCP 令牌不存在"));
     }
 

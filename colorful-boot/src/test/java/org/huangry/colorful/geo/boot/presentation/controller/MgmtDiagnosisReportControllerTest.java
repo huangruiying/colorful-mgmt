@@ -25,14 +25,14 @@ class MgmtDiagnosisReportControllerTest {
         when(business.createReport(30L, "英语")).thenReturn(report("PENDING", "JUDGE"));
         when(business.createReport(30L, null)).thenThrow(new IllegalArgumentException("该诊断任务已有报告正在生成，请等待完成"));
 
-        mvc.perform(post("/diagnosis-reports/diagnosis-tasks/30").contentType(MediaType.APPLICATION_JSON).content("{\"reportLanguage\":\"英语\"}"))
+        mvc.perform(post("/diagnosis/reports/diagnosis-tasks/30").contentType(MediaType.APPLICATION_JSON).content("{\"reportLanguage\":\"英语\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(9))
                 .andExpect(jsonPath("$.stage").value("JUDGE"))
                 .andExpect(jsonPath("$.reportLanguage").value("英语"))
                 .andExpect(jsonPath("$.progress.total").value(70))
                 .andExpect(jsonPath("$.summary").doesNotExist());
-        mvc.perform(post("/diagnosis-reports/diagnosis-tasks/30"))
+        mvc.perform(post("/diagnosis/reports/diagnosis-tasks/30"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value("该诊断任务已有报告正在生成，请等待完成"));
     }
@@ -44,11 +44,11 @@ class MgmtDiagnosisReportControllerTest {
         when(business.skipReportFailures(9L)).thenReturn(report("PENDING", "CONTENT"));
         when(business.regenerateReportContent(9L)).thenThrow(new IllegalArgumentException("报告停在判定段，请先重判失败的回答或忽略失败继续"));
 
-        mvc.perform(post("/diagnosis-reports/9/rejudge")).andExpect(status().isOk())
+        mvc.perform(post("/diagnosis/reports/9/rejudge")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("PENDING")).andExpect(jsonPath("$.stage").value("JUDGE"));
-        mvc.perform(post("/diagnosis-reports/9/skip-failures")).andExpect(status().isOk())
+        mvc.perform(post("/diagnosis/reports/9/skip-failures")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.stage").value("CONTENT"));
-        mvc.perform(post("/diagnosis-reports/9/regenerate-content")).andExpect(status().isBadRequest())
+        mvc.perform(post("/diagnosis/reports/9/regenerate-content")).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value("报告停在判定段，请先重判失败的回答或忽略失败继续"));
     }
 
@@ -58,8 +58,8 @@ class MgmtDiagnosisReportControllerTest {
         when(business.getReport(99L)).thenThrow(new NoSuchElementException("诊断报告不存在"));
         when(business.getReport(98L)).thenThrow(new IllegalStateException("sql detail"));
 
-        mvc.perform(get("/diagnosis-reports/99")).andExpect(status().isNotFound());
-        mvc.perform(get("/diagnosis-reports/98")).andExpect(status().isInternalServerError())
+        mvc.perform(get("/diagnosis/reports/99")).andExpect(status().isNotFound());
+        mvc.perform(get("/diagnosis/reports/98")).andExpect(status().isInternalServerError())
                 .andExpect(jsonPath("$.detail").value("诊断报告数据暂时无法处理，请稍后重试"));
     }
 

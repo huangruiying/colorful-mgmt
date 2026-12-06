@@ -36,9 +36,9 @@ import java.net.http.HttpTimeoutException;
  * - 优化失败的提示：模型调用失败或返回空正文时返回 502，按异常链分出连接失败、超时，不透出远程响应；输入被拒由全局处理返回 400
  *
  * 核心入口：
- * - optimizeAndSave(...)：POST content-optimize/optimize，页面提交原文时调用
- * - listContentOptimizationRecords(...)：GET content-optimize/list，记录列表分页加载时调用
- * - getContentOptimizationRecord(...)：GET content-optimize/detail/{id}，打开单篇详情时调用
+ * - optimizeAndSave(...)：POST /content/optimize/optimize，页面提交原文时调用
+ * - listContentOptimizationRecords(...)：GET /content/optimize/list，记录列表分页加载时调用
+ * - getContentOptimizationRecord(...)：GET /content/optimize/detail/{id}，打开单篇详情时调用
  * - optimizationFailed(...)：优化并保存抛出 ContentOptimizationException 时由 Spring 调用
  *
  * 不负责：
@@ -49,7 +49,7 @@ import java.net.http.HttpTimeoutException;
 @RestController
 @RequiredArgsConstructor
 @Slf4j
-@RequestMapping("content-optimize")
+@RequestMapping("content/optimize")
 public class ContentOptimizationController {
 
     private final ContentOptimizationBusiness optimizationBusiness;

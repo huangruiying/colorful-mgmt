@@ -11,9 +11,31 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.*;
 
-/** 诊断任务入口；创建立即返回，后台执行及回答查询独立于浏览器请求。 */
+/**
+ * <pre>
+ * 诊断任务的管理接口：发起诊断任务、重置失败的任务，查询任务及其诊断结果
+ *
+ * 负责：
+ * - POST /diagnosis/tasks 发起任务，POST /diagnosis/tasks/{id}/restart 重置失败或部分失败的任务
+ * - GET /diagnosis/tasks 分页查询任务，GET /diagnosis/tasks/{id} 查看冻结配置与进度
+ * - GET /diagnosis/tasks/{id}/results 分页查询诊断结果，GET /diagnosis/tasks/{id}/results/{resultId} 查看一条完整回答
+ * - 渠道不可用返回 400，数据库或快照异常返回 500；都用固定提示，不回传远程异常、SQL 或内部数据
+ *
+ * 核心入口：
+ * - createTask(...)、restartTask(...)：「诊断任务」页发起、重试任务时调用
+ * - listTasks(...)、getTask(...)、listTaskResults(...)、getTaskResult(...)：「诊断任务」页和「诊断报告」页加载列表、详情和回答时调用
+ * - channelInvalid(...)、storageFailed(...)：上述操作抛出对应异常时由 Spring 调用
+ *
+ * 约束：
+ * - 发起和重置都立即返回，不在接口里调用模型；诊断由后台执行器完成，关闭页面不影响执行
+ *
+ * 不负责：
+ * - 冻结方案与任务状态规则（DiagnosisTaskBusiness 及其调用的领域服务）
+ * - 调用被测模型并保存回答（后台执行器 DiagnosisTaskWorker）
+ * </pre>
+ */
 @RestController
-@RequestMapping("/diagnosis-tasks")
+@RequestMapping("/diagnosis/tasks")
 public class MgmtDiagnosisTaskController {
     @Resource
     private DiagnosisTaskBusiness diagnosisTaskBusiness;

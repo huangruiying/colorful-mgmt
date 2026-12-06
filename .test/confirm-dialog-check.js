@@ -15,11 +15,11 @@ async page => {
         if (path.startsWith("/admin/")) return route.continue();
         if (request.method() === "DELETE") { deletes.push(path); return route.fulfill({status:204}); }
         let body;
-        if (path === "/projects") body = {items:deletes.includes("/projects/12") ? [] : [project], total:1};
-        else if (path === "/llm-channels") body = {items:[model], total:1};
-        else if (path === "/prompt-templates") body = templates;
-        else if (/^\/prompt-templates\/[AB]$/.test(path)) body = {...templates.find(t => path.endsWith(t.key)), content:"原内容 " + path.slice(-1), variables:[]};
-        else if (/^\/prompt-templates\/[AB]\/versions$/.test(path)) body = [];
+        if (path === "/project") body = {items:deletes.includes("/project/12") ? [] : [project], total:1};
+        else if (path === "/llm/channels") body = {items:[model], total:1};
+        else if (path === "/prompt/templates") body = templates;
+        else if (/^\/prompt\/templates\/[AB]$/.test(path)) body = {...templates.find(t => path.endsWith(t.key)), content:"原内容 " + path.slice(-1), variables:[]};
+        else if (/^\/prompt\/templates\/[AB]\/versions$/.test(path)) body = [];
         else body = [];
         return route.fulfill({json:body});
     });
@@ -49,7 +49,7 @@ async page => {
     await page.getByRole("button", {name:"删除", exact:true}).click();
     await confirmBox.getByRole("button", {name:"确认删除", exact:true}).click();
     await page.getByText("项目 #12（确认框测试项目）及其诊断数据已删除", {exact:true}).waitFor();
-    expect(deletes.join() === "/projects/12", "确认后删除请求不对：" + deletes);
+    expect(deletes.join() === "/project/12", "确认后删除请求不对：" + deletes);
     checks.push("删除项目：确认后删除");
 
     // 2. 删除模型渠道
@@ -57,7 +57,7 @@ async page => {
     await page.getByRole("cell", {name:model.channelName, exact:true}).waitFor();
     await page.getByRole("button", {name:"删除", exact:true}).click();
     await confirmBox.getByText("确定删除模型渠道「确认框测试模型」？").waitFor();
-    const deleted = page.waitForRequest(request => request.method() === "DELETE" && request.url().endsWith("/llm-channels/18"), {timeout:5000});
+    const deleted = page.waitForRequest(request => request.method() === "DELETE" && request.url().endsWith("/llm/channels/18"), {timeout:5000});
     await confirmBox.getByRole("button", {name:"确认删除", exact:true}).click();
     await deleted;
     checks.push("删除模型渠道");

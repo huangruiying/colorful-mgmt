@@ -19,17 +19,17 @@ async page => {
         const path = new URL(route.request().url()).pathname;
         if (path.startsWith("/admin/")) return route.continue();
         let body = {items:[], total:0};
-        if (path === "/diagnosis-reports") body = {items:[report], total:1};
-        else if (path === "/diagnosis-reports/1") body = report;
-        else if (path === "/diagnosis-tasks") body = {items:[task], total:1};
-        else if (path === "/diagnosis-tasks/27") body = task;
-        else if (path === "/diagnosis-tasks/27/results") body = {items:[answer], total:1};
-        else if (path === "/diagnosis-tasks/27/results/88") body = answer;
-        else if (path === "/content-optimize/detail/1") body = {record:content, publishRecords:[]};
+        if (path === "/diagnosis/reports") body = {items:[report], total:1};
+        else if (path === "/diagnosis/reports/1") body = report;
+        else if (path === "/diagnosis/tasks") body = {items:[task], total:1};
+        else if (path === "/diagnosis/tasks/27") body = task;
+        else if (path === "/diagnosis/tasks/27/results") body = {items:[answer], total:1};
+        else if (path === "/diagnosis/tasks/27/results/88") body = answer;
+        else if (path === "/content/optimize/detail/1") body = {record:content, publishRecords:[]};
         // 内容页和发布页的脚本没有全局函数，详情从列表行的按钮点开
-        else if (path === "/content-optimize/list") body = {items:[{id:1, title:content.title, publishRecordCount:0, draftCount:0, processingCount:0, failedCount:0}], total:1};
-        else if (path === "/content-publish/list") body = {items:[publication], total:1};
-        else if (path === "/content-publish/titles" || path === "/content-publish/platforms") body = [];
+        else if (path === "/content/optimize/list") body = {items:[{id:1, title:content.title, publishRecordCount:0, draftCount:0, processingCount:0, failedCount:0}], total:1};
+        else if (path === "/content/publish/list") body = {items:[publication], total:1};
+        else if (path === "/content/publish/titles" || path === "/content/publish/platforms") body = [];
         else if (path === "/favicon.ico") return route.fulfill({status:204});
         await route.fulfill({json:body});
     });

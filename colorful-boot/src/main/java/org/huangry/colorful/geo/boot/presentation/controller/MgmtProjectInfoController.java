@@ -28,8 +28,8 @@ import org.springframework.web.bind.annotation.RestController;
  * 项目管理接口：创建、分页查询、删除项目，以及智能创建时按名称和官网推荐其余资料
  *
  * 负责：
- * - POST /projects 创建基础档案，GET /projects 分页查询，DELETE /projects/{id} 删除项目及其全部诊断数据
- * - POST /projects/profile-suggestions 推荐资料候选，不保存
+ * - POST /project 创建基础档案，GET /project 分页查询，DELETE /project/{id} 删除项目及其全部诊断数据
+ * - POST /project/profile-suggestions 推荐资料候选，不保存
  * - 推荐时模型调用失败的提示：按异常链分出连接、超时、格式三类，返回 502，不透出远程响应或模型原文
  *
  * 核心入口：
@@ -44,7 +44,7 @@ import org.springframework.web.bind.annotation.RestController;
  * </pre>
  */
 @RestController
-@RequestMapping("projects")
+@RequestMapping("project")
 @Slf4j
 public class MgmtProjectInfoController {
     @Resource

@@ -13,7 +13,7 @@
     async function loadTokens() {
         showMessage("token-error");
         try {
-            const tokens = await request("/mcp-access-tokens");
+            const tokens = await request("/mcp/access-tokens");
             rows.replaceChildren(...tokens.map(tokenRow));
             if (!tokens.length) rows.append(emptyRow());
             const active = tokens.filter(token => !token.revokedAt).length;
@@ -61,7 +61,7 @@
         showMessage("token-error");
         showMessage("token-success");
         try {
-            await request("/mcp-access-tokens/" + token.id + "/revoke", {method:"POST"});
+            await request("/mcp/access-tokens/" + token.id + "/revoke", {method:"POST"});
             await loadTokens();
             showMessage("token-success", "令牌「" + token.tokenName + "」已吊销");
         } catch (failure) {
@@ -91,7 +91,7 @@
         saving = true; submit.disabled = true; submit.textContent = "正在创建…";
         showMessage("token-form-error");
         try {
-            const created = await request("/mcp-access-tokens", {method:"POST", body:JSON.stringify({tokenName:form.elements.tokenName.value})});
+            const created = await request("/mcp/access-tokens", {method:"POST", body:JSON.stringify({tokenName:form.elements.tokenName.value})});
             saving = false;
             dialog.close();
             showCreatedToken(created);

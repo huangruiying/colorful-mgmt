@@ -36,15 +36,15 @@ class MgmtPromptTemplateControllerTest {
         when(business.listPromptTemplateVersions("DIAGNOSIS_REPORT_ADVICE")).thenReturn(List.of(new PromptTemplateVersionResponse(3, LocalDateTime.of(2026, 11, 19, 10, 0))));
         when(business.getPromptTemplateVersion("DIAGNOSIS_REPORT_ADVICE", 2)).thenThrow(new NoSuchElementException("诊断报告-优化建议提示词第 2 版不存在"));
 
-        mvc.perform(get("/prompt-templates")).andExpect(status().isOk())
+        mvc.perform(get("/prompt/templates")).andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].title").value("诊断报告-优化建议提示词"))
                 .andExpect(jsonPath("$[0].variables[2].name").value("issues"))
                 .andExpect(jsonPath("$[0].variables[2].required").value(true))
                 .andExpect(jsonPath("$[0].content").doesNotExist());
-        mvc.perform(get("/prompt-templates/DIAGNOSIS_REPORT_ADVICE")).andExpect(status().isOk())
+        mvc.perform(get("/prompt/templates/DIAGNOSIS_REPORT_ADVICE")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.version").value(3)).andExpect(jsonPath("$.content").value("【目标】{{target}}"));
-        mvc.perform(get("/prompt-templates/DIAGNOSIS_REPORT_ADVICE/versions")).andExpect(status().isOk()).andExpect(jsonPath("$[0].version").value(3));
-        mvc.perform(get("/prompt-templates/DIAGNOSIS_REPORT_ADVICE/versions/2")).andExpect(status().isNotFound())
+        mvc.perform(get("/prompt/templates/DIAGNOSIS_REPORT_ADVICE/versions")).andExpect(status().isOk()).andExpect(jsonPath("$[0].version").value(3));
+        mvc.perform(get("/prompt/templates/DIAGNOSIS_REPORT_ADVICE/versions/2")).andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.detail").value("诊断报告-优化建议提示词第 2 版不存在"));
     }
 
@@ -56,11 +56,11 @@ class MgmtPromptTemplateControllerTest {
                 .thenThrow(new IllegalArgumentException("提示词里有未定义的变量：{{isues}}，可用变量见页面右侧"))
                 .thenThrow(new DataAccessResourceFailureException("connection refused"));
 
-        mvc.perform(post("/prompt-templates/DIAGNOSIS_REPORT_ADVICE/versions").contentType(MediaType.APPLICATION_JSON).content("{\"content\":\"{{issues}}\"}"))
+        mvc.perform(post("/prompt/templates/DIAGNOSIS_REPORT_ADVICE/versions").contentType(MediaType.APPLICATION_JSON).content("{\"content\":\"{{issues}}\"}"))
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.version").value(4));
-        mvc.perform(post("/prompt-templates/DIAGNOSIS_REPORT_ADVICE/versions").contentType(MediaType.APPLICATION_JSON).content("{\"content\":\"{{isues}}\"}"))
+        mvc.perform(post("/prompt/templates/DIAGNOSIS_REPORT_ADVICE/versions").contentType(MediaType.APPLICATION_JSON).content("{\"content\":\"{{isues}}\"}"))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.detail").value("提示词里有未定义的变量：{{isues}}，可用变量见页面右侧"));
-        mvc.perform(post("/prompt-templates/DIAGNOSIS_REPORT_ADVICE/versions").contentType(MediaType.APPLICATION_JSON).content("{\"content\":\"x\"}"))
+        mvc.perform(post("/prompt/templates/DIAGNOSIS_REPORT_ADVICE/versions").contentType(MediaType.APPLICATION_JSON).content("{\"content\":\"x\"}"))
                 .andExpect(status().isInternalServerError()).andExpect(jsonPath("$.detail").value("提示词数据暂时无法处理，请稍后重试"));
     }
 

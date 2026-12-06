@@ -64,7 +64,7 @@
     async function pollTakeovers() {
         try {
             if (!current && document.visibilityState === "visible") {
-                const takeovers = await AdminHttp.requestJson("/browser-takeovers");
+                const takeovers = await AdminHttp.requestJson("/browser/takeovers");
                 const next = (takeovers || []).find(item => !postponedIds.has(item.takeoverId));
                 if (next) openTakeover(next);
             }
@@ -109,7 +109,7 @@
             confirmText:"放弃接管", destructive:true})) return;
         const id = current.takeover.takeoverId;
         try {
-            await AdminHttp.requestJson(`/browser-takeovers/${encodeURIComponent(id)}/abandon`, {method: "POST"});
+            await AdminHttp.requestJson(`/browser/takeovers/${encodeURIComponent(id)}/abandon`, {method: "POST"});
         } catch (error) {
             // 404 说明接管已结束，同样关闭窗口
             if (error.status !== 404) {
@@ -128,7 +128,7 @@
         if (current !== session) return;
         try {
             const frame = await AdminHttp.requestJson(
-                `/browser-takeovers/${encodeURIComponent(session.takeover.takeoverId)}/frame`);
+                `/browser/takeovers/${encodeURIComponent(session.takeover.takeoverId)}/frame`);
             if (frame && frame.sequence > session.lastSequence && current === session) {
                 await drawFrame(session, frame);
             }
@@ -268,7 +268,7 @@
         session.lastSentAt = performance.now();
         try {
             await AdminHttp.requestJson(
-                `/browser-takeovers/${encodeURIComponent(session.takeover.takeoverId)}/inputs`,
+                `/browser/takeovers/${encodeURIComponent(session.takeover.takeoverId)}/inputs`,
                 {method: "POST", body: JSON.stringify(batch)});
         } catch (error) {
             session.inputs.length = 0;

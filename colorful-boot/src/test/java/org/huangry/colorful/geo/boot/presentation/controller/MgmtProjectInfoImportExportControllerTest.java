@@ -37,7 +37,7 @@ class MgmtProjectInfoImportExportControllerTest {
     @Test
     void shouldDownloadJsonAttachmentWithoutCaching() throws Exception {
         when(service.exportProject(12)).thenReturn((ObjectNode) JsonUtils.readTree("{\"version\":1}"));
-        mvc.perform(get("/project-info-import-export/12")).andExpect(status().isOk())
+        mvc.perform(get("/project/import-export/12")).andExpect(status().isOk())
                 .andExpect(header().string("Content-Disposition", "attachment; filename=project-12.json"))
                 .andExpect(header().string("Cache-Control", "no-store")).andExpect(jsonPath("$.version").value(1));
     }
@@ -47,7 +47,7 @@ class MgmtProjectInfoImportExportControllerTest {
     void shouldReturnCreatedProjectAndCounts() throws Exception {
         when(service.importProject(any())).thenReturn(21L);
         String archive = "{\"project\":[{\"name\":\"迁移项目\"}],\"plans\":[],\"questions\":[],\"planChannels\":[],\"tasks\":[{},{},{}],\"results\":[],\"reports\":[],\"analyses\":[]}";
-        mvc.perform(post("/project-info-import-export").contentType("application/json").content(archive))
+        mvc.perform(post("/project/import-export").contentType("application/json").content(archive))
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.projectId").value("21"))
                 .andExpect(jsonPath("$.counts.tasks").value(3));
     }
@@ -55,11 +55,11 @@ class MgmtProjectInfoImportExportControllerTest {
     /** 无效 JSON 在调用事务服务之前拒绝，缺失渠道的业务原因可在页面展示。 */
     @Test
     void shouldRejectInvalidJsonAndReturnReadableMissingChannelError() throws Exception {
-        mvc.perform(post("/project-info-import-export").contentType("application/json").content("{broken"))
+        mvc.perform(post("/project/import-export").contentType("application/json").content("{broken"))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.detail").value("项目文件不是有效的 JSON"));
         verifyNoInteractions(service);
         when(service.importProject(any())).thenThrow(new IllegalArgumentException("请先配置渠道编码：TEST"));
-        mvc.perform(post("/project-info-import-export").contentType("application/json").content("{}"))
+        mvc.perform(post("/project/import-export").contentType("application/json").content("{}"))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.detail").value("请先配置渠道编码：TEST"));
     }
 
@@ -67,7 +67,7 @@ class MgmtProjectInfoImportExportControllerTest {
     @Test
     void shouldNotExposeDatabaseExceptionPayload() throws Exception {
         when(service.importProject(any())).thenThrow(new DataIntegrityViolationException("SQL payload must stay private"));
-        mvc.perform(post("/project-info-import-export").contentType("application/json").content("{}"))
+        mvc.perform(post("/project/import-export").contentType("application/json").content("{}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value("项目文件的字段、关联或重复记录不符合要求，导入已回滚"));
     }

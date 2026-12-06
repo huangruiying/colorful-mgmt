@@ -1,5 +1,5 @@
 // 独立 Playwright 登录页：只展示平台状态和扫码截图，不读取或展示数据库 Cookie。
-const baseUrl = '/admin/browser-login/platforms';
+const baseUrl = '/browser/login/platforms';
 const request = window.AdminHttp.requestJson;
 const platformRows = document.getElementById('platform-rows');
 const notice = document.getElementById('notice');

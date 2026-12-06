@@ -11,7 +11,7 @@
     async function load() {
         busy = true; previous.disabled = true; next.disabled = true; showError("");
         try {
-            const result = await request("/llm-channels?page=" + page + "&size=20&keyword=" + encodeURIComponent(keyword));
+            const result = await request("/llm/channels?page=" + page + "&size=20&keyword=" + encodeURIComponent(keyword));
             rows.replaceChildren();
             for (const c of result.items) {
                 const row = document.createElement("tr");
@@ -25,7 +25,7 @@
                 toggle.className = "text-button"; toggle.type = "button"; toggle.textContent = c.enabled ? "停用" : "启用";
                 toggle.addEventListener("click", async () => {
                     if (toggle.disabled) return; toggle.disabled = true; showError("");
-                    try { await request("/llm-channels/" + c.id + "/enabled", {method: "PATCH", body: JSON.stringify({enabled: !c.enabled})}); await load(); }
+                    try { await request("/llm/channels/" + c.id + "/enabled", {method: "PATCH", body: JSON.stringify({enabled: !c.enabled})}); await load(); }
                     catch (failure) { showError(failure.message); toggle.disabled = false; }
                 });
                 const remove = document.createElement("button");
@@ -36,7 +36,7 @@
                         message:"删除后不可恢复。", confirmText:"确认删除", destructive:true});
                     if (!confirmed) return;
                     remove.disabled = true; showError("");
-                    try { await request("/llm-channels/" + c.id, {method: "DELETE"}); await load(); }
+                    try { await request("/llm/channels/" + c.id, {method: "DELETE"}); await load(); }
                     catch (failure) { showError(failure.message); remove.disabled = false; }
                 });
                 cell.append(edit, toggle, remove); row.append(cell); rows.append(row);
@@ -106,8 +106,8 @@
         // 焦点放在第一个可填的输入框（编辑时渠道编码只读，跳过它）；不放在右上角 ×，否则浏览器会在 × 上画默认聚焦框
         (id ? form.elements.channelName : form.elements.channelCode).focus();
         formRequests.run(async ({signal, isCurrent}) => {
-            const [strategies, channel] = await Promise.all([request("/llm-channels/strategies", {signal}),
-                id ? request("/llm-channels/" + id, {signal}) : Promise.resolve(null)]);
+            const [strategies, channel] = await Promise.all([request("/llm/channels/strategies", {signal}),
+                id ? request("/llm/channels/" + id, {signal}) : Promise.resolve(null)]);
             if (!isCurrent()) return;
             fillStrategies(strategies);
             if (channel) fillChannel(channel);
@@ -147,7 +147,7 @@
         const creating = !editingId;
         saving = true; button.disabled = true; button.textContent = "正在保存…"; showMessage("model-form-error");
         try {
-            const saved = await request(creating ? "/llm-channels" : "/llm-channels/" + editingId,
+            const saved = await request(creating ? "/llm/channels" : "/llm/channels/" + editingId,
                 {method: creating ? "POST" : "PUT", body: JSON.stringify(readChannel())});
             saving = false;
             dialog.close();

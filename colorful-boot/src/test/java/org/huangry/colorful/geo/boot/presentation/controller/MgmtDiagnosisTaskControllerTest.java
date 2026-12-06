@@ -23,12 +23,12 @@ class MgmtDiagnosisTaskControllerTest {
         ReflectionTestUtils.setField(controller, "diagnosisTaskBusiness", business);
         var mvc = MockMvcBuilders.standaloneSetup(controller)
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
-        mvc.perform(post("/diagnosis-tasks/27/restart")).andExpect(status().isOk());
+        mvc.perform(post("/diagnosis/tasks/27/restart")).andExpect(status().isOk());
         verify(business).restartTask(27L);
         when(business.restartTask(27L)).thenThrow(new IllegalArgumentException("任务执行中"));
-        mvc.perform(post("/diagnosis-tasks/27/restart")).andExpect(status().isBadRequest());
+        mvc.perform(post("/diagnosis/tasks/27/restart")).andExpect(status().isBadRequest());
         when(business.restartTask(999L)).thenThrow(new NoSuchElementException("诊断任务不存在"));
-        mvc.perform(post("/diagnosis-tasks/999/restart")).andExpect(status().isNotFound());
+        mvc.perform(post("/diagnosis/tasks/999/restart")).andExpect(status().isNotFound());
     }
 
     /** 缺失任务和诊断结果对应 404，不把失败包装成成功。 */
@@ -41,8 +41,8 @@ class MgmtDiagnosisTaskControllerTest {
         when(business.getTaskResult(1L, 2L)).thenThrow(new NoSuchElementException("诊断回答不存在或不属于该任务"));
         MockMvc mvc = MockMvcBuilders.standaloneSetup(controller)
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
-        mvc.perform(get("/diagnosis-tasks/999")).andExpect(status().isNotFound());
-        mvc.perform(get("/diagnosis-tasks/1/results/2")).andExpect(status().isNotFound());
+        mvc.perform(get("/diagnosis/tasks/999")).andExpect(status().isNotFound());
+        mvc.perform(get("/diagnosis/tasks/1/results/2")).andExpect(status().isNotFound());
     }
 
     /** 数据库与渠道错误不得透传凭据。 */

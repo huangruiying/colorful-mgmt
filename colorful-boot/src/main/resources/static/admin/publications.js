@@ -8,7 +8,7 @@
     const {appendDraftEntry, appendWebLink} = window.UrlUtils;
     const pageSize = 20;
     let currentPage = 0;
-    /** 下拉框可选的文章，来自 /content-publish/titles，每项带标题、全拼和首字母。 */
+    /** 下拉框可选的文章，来自 /content/publish/titles，每项带标题、全拼和首字母。 */
     let articleOptions = [];
     /** 预发布在后台执行，列表里有未完成记录时定时刷新；记录停在“预发布中”待核对时最多刷新 15 分钟。 */
     const pendingPublishStatuses = ["INITIALIZED", "PRE_PUBLISHING"];
@@ -46,7 +46,7 @@
     /** 读取有发布记录的文章标题；失败只影响筛选，不影响列表。 */
     async function loadArticleOptions() {
         try {
-            articleOptions = await requestJson("/content-publish/titles");
+            articleOptions = await requestJson("/content/publish/titles");
             // 已选文章的发布记录被删光后不再出现在选项里，筛选随之回到全部文章，避免输入框与列表不一致
             if (selectedArticleId !== null
                 && !articleOptions.some(option => option.contentOptimizationRecordId === selectedArticleId)) {
@@ -138,7 +138,7 @@
     async function loadContentPublishRecords(page) {
         try {
             const articleQuery = selectedArticleId === null ? "" : `&contentOptimizationRecordId=${selectedArticleId}`;
-            const result = await requestJson(`/content-publish/list?page=${page}&size=${pageSize}${articleQuery}`);
+            const result = await requestJson(`/content/publish/list?page=${page}&size=${pageSize}${articleQuery}`);
             if (page > 0 && result.items.length === 0 && result.total > 0) {
                 await loadContentPublishRecords(page - 1);
                 return;
@@ -221,7 +221,7 @@
             message:`${warning}此操作不会删除平台上的内容。`, confirmText:"确认删除", destructive:true});
         if (!confirmed) return;
         try {
-            await requestJson(`/content-publish/detail/${record.id}`, {method: "DELETE"});
+            await requestJson(`/content/publish/detail/${record.id}`, {method: "DELETE"});
             await loadArticleOptions();
             await loadContentPublishRecords(currentPage);
             showNotice(`本地发布记录 #${record.id} 已删除，平台内容未受影响。`, false);

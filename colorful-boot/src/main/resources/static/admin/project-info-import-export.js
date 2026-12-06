@@ -24,7 +24,7 @@
         showMessage("import-export-error");
         try {
             const query = new URLSearchParams({page: String(page), size: String(pageSize), keyword: byId("keyword").value.trim()});
-            const result = await AdminHttp.requestJson("/projects?" + query);
+            const result = await AdminHttp.requestJson("/project?" + query);
             if (sequence !== loadSequence) { return; }
             total = result.total;
             byId("project-rows").replaceChildren();
@@ -51,7 +51,7 @@
         showMessage("import-export-status", "正在整理项目数据，请稍候…");
         let url;
         try {
-            const archive = await AdminHttp.requestJson("/project-info-import-export/" + encodeURIComponent(projectId));
+            const archive = await AdminHttp.requestJson("/project/import-export/" + encodeURIComponent(projectId));
             url = URL.createObjectURL(new Blob([JSON.stringify(archive, null, 2)], {type: "application/json;charset=utf-8"}));
             const link = document.createElement("a");
             link.href = url;
@@ -83,7 +83,7 @@
         byId("import-result").hidden = true;
         showMessage("import-export-status", "正在导入项目，请勿重复提交…");
         try {
-            const response = await AdminHttp.requestJson("/project-info-import-export", {method: "POST", body: await file.text()});
+            const response = await AdminHttp.requestJson("/project/import-export", {method: "POST", body: await file.text()});
             const labels = {project: "项目", plans: "方案", questions: "问题", tasks: "任务", results: "诊断结果", reports: "报告", analyses: "回答分析"};
             byId("import-result").textContent = `已导入项目“${response.projectName}”（新项目 ID：${response.projectId}）。` +
                 Object.entries(labels).map(([key, label]) => `${label} ${response.counts[key]} 条`).join("，") + "。";

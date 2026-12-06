@@ -25,7 +25,8 @@ import java.nio.charset.StandardCharsets;
  * /mcp 入口的专用安全过滤链：只认请求头里的 MCP 令牌，不认后台登录会话
  *
  * 负责：
- * - 只匹配 /mcp，排在后台过滤链（AdminSecurityConfig）前面；后台原有的登录、会话和跨站令牌校验不改
+ * - 只匹配 /mcp 这一个地址，排在后台过滤链（AdminSecurityConfig）前面；后台原有的登录、会话和跨站令牌校验不改
+ * - /mcp/ 下的其他路径不归本链管：令牌管理接口 /mcp/access-tokens 仍走后台登录与跨站令牌校验，不能用 MCP 令牌调用
  * - 每个请求都要带有效令牌，缺少或无效返回 401 并带 WWW-Authenticate: Bearer
  *
  * 核心入口：
@@ -35,6 +36,7 @@ import java.nio.charset.StandardCharsets;
  * - 不建会话、不保存请求、不认后台 Cookie；后台接口也不认 MCP 令牌
  * - 不做跨站令牌校验（2026-12-03 用户同意）：令牌必须显式写在请求头里，跨站页面带不上，跨站请求伪造不成立
  * - 匹配规则用 AntPathRequestMatcher：/mcp 由 MCP 传输 Servlet 处理，不是 Spring MVC 接口
+ * - 匹配范围不能放宽成 /mcp/**：那样令牌管理接口会变成拿着 MCP 令牌就能新建、吊销令牌，而且没有跨站令牌校验
  *
  * 不负责：
  * - 令牌是否有效的判断（McpTokenAuthenticationFilter 调用的 McpAccessTokenBusiness）

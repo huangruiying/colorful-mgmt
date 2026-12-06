@@ -58,7 +58,7 @@
     async function loadProjects() {
         loading = true; previous.disabled = true; next.disabled = true; showError("");
         try {
-            const result = await request(`/projects?page=${page}&size=20&keyword=${encodeURIComponent(keyword)}`);
+            const result = await request(`/project?page=${page}&size=20&keyword=${encodeURIComponent(keyword)}`);
             rows.replaceChildren(...result.items.map(projectRow));
             if (!result.items.length) {
                 const cell = element("td", "table-message", keyword ? "没有匹配的项目，请调整名称关键词。" : "暂无项目，点击“创建项目”保存第一份基础档案。");
@@ -100,7 +100,7 @@
         button.disabled = true; showError("");
         const notice = document.getElementById("project-success");
         try {
-            await request(`/projects/${encodeURIComponent(project.id)}`, {method: "DELETE"});
+            await request(`/project/${encodeURIComponent(project.id)}`, {method: "DELETE"});
             // 删除的是当前页最后一条时回到上一页，避免停留在空页
             if (rows.children.length === 1 && page > 0) page--;
             await loadProjects();

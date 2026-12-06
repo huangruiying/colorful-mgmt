@@ -38,6 +38,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestBuilders.formLogin;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -48,7 +49,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /**
  * 在真实的 Spring Security 过滤链上验证 /mcp 专用链与后台链并存：/mcp 只认 MCP 令牌、不要跨站令牌、不建会话；
- * 后台登录会话进不了 /mcp，MCP 令牌也进不了后台接口。只加载两套安全配置与探针接口，令牌校验用模拟业务，不连接数据库。
+ * 后台登录会话进不了 /mcp，MCP 令牌也进不了后台接口，包括路径在 /mcp/ 下的令牌管理接口。
+ * 只加载两套安全配置与探针接口，令牌校验用模拟业务，不连接数据库。
  */
 @SpringJUnitWebConfig(McpSecurityConfigTest.TestConfig.class)
 class McpSecurityConfigTest {
@@ -123,6 +125,27 @@ class McpSecurityConfigTest {
         verify(business, never()).authenticateMcpAccessToken(any());
     }
 
+    /**
+     * 令牌管理接口的路径在 /mcp/ 下，但仍归后台过滤链管：拿着有效的 MCP 令牌进不去，令牌也不会被拿去校验；
+     * 要后台登录，写操作还要带跨站令牌。MCP 链的匹配范围一旦被放宽到 /mcp/ 下的路径，本用例会失败。
+     */
+    @Test
+    void shouldKeepAccessTokenManagementUnderAdminLoginInsteadOfMcpToken() throws Exception {
+        mvc.perform(get("/mcp/access-tokens").header(HttpHeaders.AUTHORIZATION, "Bearer " + VALID_TOKEN).accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isUnauthorized());
+        // 没有跨站令牌的写请求在后台链上先被拒绝；如果落到 MCP 链，有效令牌会直接放行
+        mvc.perform(post("/mcp/access-tokens").header(HttpHeaders.AUTHORIZATION, "Bearer " + VALID_TOKEN).accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isForbidden());
+        verify(business, never()).authenticateMcpAccessToken(any());
+
+        MockHttpSession session = (MockHttpSession) mvc.perform(formLogin("/login").user("admin").password(PASSWORD))
+                .andReturn().getRequest().getSession();
+        mvc.perform(get("/mcp/access-tokens").session(session).accept(MediaType.APPLICATION_JSON)).andExpect(status().isOk());
+        mvc.perform(post("/mcp/access-tokens").session(session).accept(MediaType.APPLICATION_JSON)).andExpect(status().isForbidden());
+        mvc.perform(post("/mcp/access-tokens").session(session).with(csrf().asHeader()).accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk());
+    }
+
     @Configuration
     @EnableWebMvc
     @EnableWebSecurity
@@ -130,7 +153,7 @@ class McpSecurityConfigTest {
     static class TestConfig {
     }
 
-    /** /mcp 代表 MCP 传输（返回过滤器写入的令牌名称），/probe 代表任意需要后台登录的接口。 */
+    /** /mcp 代表 MCP 传输（返回过滤器写入的令牌名称），/probe 代表任意需要后台登录的接口，/mcp/access-tokens 代表令牌管理接口。 */
     @RestController
     static class ProbeController {
         @PostMapping(value = "/mcp", produces = "text/plain;charset=UTF-8")
@@ -140,6 +163,16 @@ class McpSecurityConfigTest {
 
         @GetMapping("/probe")
         String read() {
+            return "{}";
+        }
+
+        @GetMapping("/mcp/access-tokens")
+        String listTokens() {
+            return "[]";
+        }
+
+        @PostMapping("/mcp/access-tokens")
+        String createToken() {
             return "{}";
         }
     }

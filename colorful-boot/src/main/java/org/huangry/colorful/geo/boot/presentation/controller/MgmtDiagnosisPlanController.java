@@ -15,11 +15,29 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 /**
- * 诊断方案的管理接口：方案的创建、修改、查看、列表，以及候选问题的生成和按地域改写。
- * <p>候选生成、改写与保存分离，不调用被测渠道执行诊断。</p>
+ * <pre>
+ * 诊断方案的管理接口：方案的创建、修改、查看、列表，以及候选问题的生成和按地域改写
+ *
+ * 负责：
+ * - POST /diagnosis/plans 创建方案，PUT /diagnosis/plans/{id} 修改，GET /diagnosis/plans/{id} 查看，GET /diagnosis/plans 分页查询
+ * - POST /diagnosis/plans/generate-questions 生成母题，POST /diagnosis/plans/localize-questions 按一个地域改写；两者只返回候选，不落库
+ * - 制题时模型调用失败的提示：按异常链分出证书、连接、超时、格式几类，返回 502，不透出远程响应、凭据或模型原文
+ *
+ * 核心入口：
+ * - createPlan(...)、updatePlan(...)、getPlan(...)、listPlans(...)：「诊断方案」页保存方案、打开方案和加载列表时调用
+ * - generateQuestions(...)、localizeQuestions(...)：「诊断方案」页生成候选问题时调用，先生成母题，再逐个地域改写
+ * - generationFailed(...)：制题抛出 LLMClientException 时由 Spring 调用
+ *
+ * 约束：
+ * - 候选生成、改写与保存分离；本类不调用被测渠道执行诊断
+ *
+ * 不负责：
+ * - 方案与问题的校验、保存，以及调用模型制题（DiagnosisPlanBusiness 及其调用的领域服务）
+ * - 发起诊断任务（MgmtDiagnosisTaskController）
+ * </pre>
  */
 @RestController
-@RequestMapping("/diagnosis-plans")
+@RequestMapping("/diagnosis/plans")
 public class MgmtDiagnosisPlanController {
 	@Resource
 	private DiagnosisPlanBusiness business;

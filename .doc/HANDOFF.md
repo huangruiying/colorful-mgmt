@@ -2,6 +2,55 @@
 
 > 已讨论、暂不实施的想法记录在 [TODO.md](TODO.md)，接手时一并查看。
 
+## 当前交接：聚合工程第 3 步——接口路径统一成“模块名/资源名”（2026-12-06，后端 + 页面 + 回归脚本，未重启、未提交）
+
+- 前情：拆子工程、改包名、合并 browser 与 platform 见下面几条，用户都已提交（最新 `002e5ca`）。本条是三步里的最后一步，用户在“接下来只剩第 3 步”之后回复“好”，按已确认的方案执行。
+- 做了什么：
+  - 12 个控制器类上的路径前缀改成模块名开头，新旧对照和接口数见 [方案](项目迭代/全局-聚合工程拆分-方案.md) 的「第 3 步的结果」。只改类级前缀，方法级子路径、请求和响应都没变；旧路径不保留兼容，访问得到 404。
+  - 没变的：`/mcp` 协议入口、`/login`、`/logout`、`/admin/` 下的静态页面、调试接口 `/test`。
+  - 实施时定的两处，用户没有单独确认过：项目接口直接用 `/project`（不是 `/project/projects`）；令牌管理用 `/mcp/access-tokens`。
+  - 页面：14 个页面脚本里 65 处路径；12 个页面里引用这些脚本的版本号换成 `20261206-prefix1`（25 处）。
+  - 测试与脚本：10 个控制器测试、2 个前端测试、`.test` 下 11 个回归脚本的路径；3 个页面检查脚本里“`/admin/` 下放行静态文件、但登录接口除外”的判断去掉了例外（登录接口已不在 `/admin/` 下）。
+  - 文档：两份模块记忆、10 份能力文档的路径；[放置约定](../.claude/memory/module-layout.md) 的接口前缀一节；项目迭代 README 加了一句旧文档按对照表换算，较早的设计、说明、验收文档没有逐个改。
+- 契约与调用方：调用这些接口的只有本仓库的管理页和 `.test` 脚本，都已同步；MCP 工具直接调 Business，不走这些路径；外部客户端只用 `/mcp`，部署的健康检查用 `/admin/login.html`，都没变。仓库以外若有脚本或收藏直接调旧接口，会得到 404。
+- 鉴权边界（令牌管理放到 `/mcp/` 下带来的）：
+  - 资产是 MCP 令牌的新建与吊销。只认 MCP 令牌的过滤链只匹配 `/mcp` 这一个地址，传输 Servlet 也只注册在 `/mcp`；`/mcp/access-tokens` 落到后台过滤链，仍要后台登录和跨站令牌。
+  - 风险：以后有人把 MCP 过滤链的匹配范围放宽成 `/mcp/**`，拿着 MCP 令牌就能新建、吊销令牌，且没有跨站令牌校验。
+  - 缓解：`McpSecurityConfigTest` 新增 `shouldKeepAccessTokenManagementUnderAdminLoginInsteadOfMcpToken`；`McpSecurityConfig`、`MgmtMcpAccessTokenController` 的类注释写明这条边界。在临时副本里故意放宽匹配范围，这项测试如预期失败（期望 401、实际 200）。
+- 验证：
+  - 全量 `mvn -o test -Dmaven.test.failure.ignore=true` 640 项（多 1 项新加的鉴权测试），只有既有的 `LLMStrategyRouterTest.shouldRejectDisabledExactTaskChannel` 失败；前端测试 70 项全过；协作文件检查 0 错误。
+  - 前后端逐条对照（临时副本、内存数据库、随机端口，用完已删）：启动后共 67 个接口；页面会发出的 63 个请求全部能路由到接口，除 5 个调试接口外每个接口都有页面在用；12 个旧路径都不再有接口。
+  - 同一次启动里经真实登录调用：14 个查询接口 200；登录后访问旧路径 404；导出项目、删除带诊断方案的项目、删除不存在的模型符合预期；新建真实 MCP 令牌后，带令牌调 `/mcp` 200、查令牌管理接口 401、新建令牌 403。
+  - 页面检查：用本机无界面 Chrome 和 `playwright-core`（`/opt/homebrew/lib/node_modules/agent-browser/node_modules/playwright-core` 1.58.2）跑 `.test` 下 7 个页面检查脚本，接口全是替身。改动前后各跑一遍：`shared-pages-check`、`http-pages-check`、`confirm-dialog-check`、`project-smart-create-check`、`diagnosis-lifecycle-check`、`markdown-view-check` 通过且检查项一致；`navigation-layout-check` 改动前后都报“菜单数不正确：projects”。
+  - 过程中的一次返工：批量替换把两个回归脚本里正则表达式中的路径改坏了（新加的斜杠没转义），页面检查报语法错误后修复，共 3 处；之后逐个确认 `.test` 下的页面检查脚本都能解析。
+- 未验证：真实服务没有重启，页面没有连真实后端点过；`.test/diagnosis-task-api-test.py`、`.test/mcp-runtime-check.sh` 要连真实服务，只改了路径没有运行；`.test/layout-snapshot.js`、`project-info-import-export-ui-smoke.js` 改了路径没有运行；镜像仍没有实际构建。
+- 接手注意：
+  - 页面检查脚本的用法说明写的是端口 18765。本机这个端口上还挂着 12 月 3 日启动的静态服务（PID 62317），指向拆分前的 `src/main/resources/static`，那个目录已经搬走；这次没有动它，用的是临时端口。再用这些脚本前要先停掉它，按 `colorful-boot/src/main/resources/static` 重启。
+  - 这些脚本是 `async page => {...}` 形式的函数，要由 Playwright 传入 `page` 执行。
+  - `navigation-layout-check.js` 与现在的导航对不上，早就失败，没有修。
+- 类注释与方法审计：本次只改类上的 `@RequestMapping` 和注释，没有改任何方法（方法级子路径、方法体、方法注释都未动），所以按类列出。
+
+| 类 | 改动 | 类注释首句 | 模板四段 | 路径与职责是否和代码一致 | 结果 |
+|---|---|---|---|---|---|
+| ContentOptimizationController | 前缀；注释里 3 处路径 | 通过（原有） | 通过（原有） | 通过：三个入口的路径已换 | 通过 |
+| ContentPublishMgmtController | 前缀；类注释由单行改为模板 | 通过：发布记录的管理接口，管什么 | 通过：负责、核心入口、约束、不负责 | 通过：5 个接口与 409 处理逐个对照代码；预发布只建记录、草稿由 `ContentPrePublishWorker` 创建，依据 `ContentPublishBusiness.prePublish` 的方法注释 | 通过 |
+| MgmtBrowserTakeoverController | 前缀；类注释改为模板 | 通过 | 通过 | 通过：4 个接口；“定时调用”依据 `shared/browser-takeover.js` 的 `pollTakeovers` | 通过 |
+| MgmtLlmChannelController | 前缀；注释里 3 处路径 | 通过（12-05 已改模板） | 通过 | 通过 | 通过 |
+| MgmtDiagnosisTaskController | 前缀；类注释由单行改为模板 | 通过 | 通过 | 通过：6 个接口与两个异常处理逐个对照 | 通过 |
+| MgmtDiagnosisReportController | 前缀；类注释改为模板 | 通过 | 通过 | 通过：6 个接口；子路径 `diagnosis-tasks` 保持不变已写明 | 通过 |
+| MgmtDiagnosisPlanController | 前缀；类注释改为模板 | 通过 | 通过 | 通过：6 个接口；失败提示的分类与 `generationFailed` 一致 | 通过 |
+| MgmtProjectInfoImportExportController | 前缀；类注释改为模板 | 通过 | 通过 | 通过：2 个接口、50 MiB 上限、400 与 500 的含义沿用原注释 | 通过 |
+| MgmtProjectInfoController | 前缀；注释里 2 行路径 | 通过（原有） | 通过（原有） | 通过 | 通过 |
+| MgmtPlatformLoginController | 前缀；类注释由单行改为模板 | 通过：平台浏览器登录的接口，管什么 | 通过 | 通过：11 个接口按方法逐个对照；页面名取自导航「浏览器登录管理」 | 通过 |
+| MgmtMcpAccessTokenController | 前缀；注释里路径；约束加一条鉴权边界 | 通过（原有） | 通过（原有） | 通过：边界说明与 `McpSecurityConfig` 的匹配规则、新增测试一致 | 通过 |
+| MgmtPromptTemplateController | 前缀；类注释改为模板 | 通过 | 通过 | 通过：5 个接口 | 通过 |
+| ContentPublishTitleOption | 只改类注释：路径，改为模板 | 通过 | 通过：纯数据模型，省略核心入口与不负责 | 通过 | 通过 |
+| ContentOptimizationRecordPageItem | 只改类注释：路径，改为模板 | 通过 | 通过：同上 | 通过 | 通过 |
+| McpSecurityConfig | 只改类注释：补两条边界说明 | 通过（原有） | 通过（原有） | 通过：与 `securityMatcher` 的实际写法一致 | 通过 |
+
+  这些控制器里有的方法注释不完整（如 `MgmtDiagnosisPlanController.createPlan` 没有参数和返回说明），方法本次没有改，没有补。
+- 下一步：用户确认两处路径命名（`/project`、`/mcp/access-tokens`）→ 重启服务，在页面上把各模块点一遍 → 在服务器上实际部署一次确认镜像能构建。
+
 ## 当前交接：聚合工程——平台登录并入浏览器子工程，子工程从 10 个变成 9 个（2026-12-05，未重启、未提交）
 
 - 前情：包名调整和部署文件修改见下面两条，用户已提交（`64a93e6`、`feb3092`）。

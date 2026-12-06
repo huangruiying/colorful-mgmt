@@ -35,7 +35,7 @@
     const allItems = window.AdminPagination.listAll;
     const time = window.AdminFormat.dateTime;
     async function loadOptions() {
-        const [projectItems, models] = await Promise.all([allItems("/projects"), allItems("/llm-channels")]);
+        const [projectItems, models] = await Promise.all([allItems("/project"), allItems("/llm/channels")]);
         projects = projectItems;
         channels = models;
         form.elements.projectId.replaceChildren(new Option("请选择项目", ""));
@@ -68,7 +68,7 @@
         return label;
     }
     async function loadList() {
-        const result = await request("/diagnosis-plans?page=" + page + "&size=10&keyword=" + encodeURIComponent(byId("keyword").value.trim()));
+        const result = await request("/diagnosis/plans?page=" + page + "&size=10&keyword=" + encodeURIComponent(byId("keyword").value.trim()));
         const rows = byId("plan-list");
         rows.replaceChildren();
         if (!result.items.length) {
@@ -100,7 +100,7 @@
     async function openPlan(id = null, readonly = false) {
         if (!ready || saving || !canDiscard()) return;
         // 详情成功回读后再替换编辑状态，加载失败保留当前输入。
-        const detail = id ? await request("/diagnosis-plans/" + id) : null;
+        const detail = id ? await request("/diagnosis/plans/" + id) : null;
         resetEditorState(id, detail, readonly);
         renderEditorHeader(id);
         renderPlanOverview(detail);
@@ -366,7 +366,7 @@
             byId("generation-status").textContent = "正在按地域改写：" + row.region + "（" + (index + 1) + "/" + rows.length + "）";
             let localized;
             try {
-                localized = await request("/diagnosis-plans/localize-questions", {method:"POST",
+                localized = await request("/diagnosis/plans/localize-questions", {method:"POST",
                     body:JSON.stringify({projectId, channelCode, region:row.region, language:row.language || null, questions:base})});
             } catch (exception) {
                 throw new Error(row.region + " 改写失败：" + exception.message);
@@ -402,7 +402,7 @@
         byId("generation-status").textContent = "正在生成母题，请稍候…";
         try {
             // 1. 生成一套母题，告诉模型本次覆盖哪些地域；再逐行改写到各地域，母题本身不进候选
-            const base = await request("/diagnosis-plans/generate-questions", {method:"POST",
+            const base = await request("/diagnosis/plans/generate-questions", {method:"POST",
                 body:JSON.stringify({projectId, count, language, channelCode, regions:rows.map(row => row.region)})});
             if (revision !== startedRevision) return;
             const result = await localizeCandidates(projectId, channelCode, rows, base, startedRevision);
@@ -487,7 +487,7 @@
         const disabledStates = controls.map(control => control.disabled);
         controls.forEach(control => control.disabled = true);
         try {
-            const saved = await request(planId ? "/diagnosis-plans/" + planId : "/diagnosis-plans", {method:planId ? "PUT" : "POST",
+            const saved = await request(planId ? "/diagnosis/plans/" + planId : "/diagnosis/plans", {method:planId ? "PUT" : "POST",
                 body:JSON.stringify({name:form.elements.name.value.trim(), projectId:Number(form.elements.projectId.value), repeatCount:Number(form.elements.repeatCount.value), channelIds, questions})});
             planId = saved.id;
             questions = saved.questions;

@@ -21,8 +21,8 @@ mcp() { # $1 请求体 $2 令牌（可空） $3 额外请求头（可空）；�
 
 # 0. 后台入口不受影响
 code=$(curl -s --noproxy '*' -o /dev/null -w '%{http_code}' "$BASE_URL/admin/login.html"); [ "$code" = 200 ] && ok "登录页 200" || ng "登录页 $code"
-code=$(curl -s --noproxy '*' -o /dev/null -w '%{http_code}' -H 'Accept: application/json' "$BASE_URL/mcp-access-tokens"); [ "$code" = 401 ] && ok "未登录访问令牌管理接口 401" || ng "未登录访问令牌管理接口 $code"
-code=$(curl -s --noproxy '*' -o /dev/null -w '%{http_code}' -H 'Accept: application/json' "$BASE_URL/projects"); [ "$code" = 401 ] && ok "未登录访问项目接口 401" || ng "未登录访问项目接口 $code"
+code=$(curl -s --noproxy '*' -o /dev/null -w '%{http_code}' -H 'Accept: application/json' "$BASE_URL/mcp/access-tokens"); [ "$code" = 401 ] && ok "未登录访问令牌管理接口 401" || ng "未登录访问令牌管理接口 $code"
+code=$(curl -s --noproxy '*' -o /dev/null -w '%{http_code}' -H 'Accept: application/json' "$BASE_URL/project"); [ "$code" = 401 ] && ok "未登录访问项目接口 401" || ng "未登录访问项目接口 $code"
 
 # 1. 无令牌、错误令牌 401
 r=$(mcp '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'); [ "${r%%$'\t'*}" = 401 ] && ok "无令牌 401" || ng "无令牌 ${r%%$'\t'*}"
@@ -66,7 +66,7 @@ echo "${r#*$'\t'}" | python3 -c 'import json,sys; assert json.load(sys.stdin)["r
 r=$(mcp '{"jsonrpc":"2.0","id":5,"method":"tools/list"}' "$TOKEN" 'Origin: https://evil.example'); [ "${r%%$'\t'*}" = 403 ] && ok "带 Origin 请求 403" || ng "带 Origin 请求 ${r%%$'\t'*}"
 
 # 5. 令牌访问后台接口不放行
-code=$(curl -s --noproxy '*' -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $TOKEN" -H 'Accept: application/json' "$BASE_URL/projects"); [ "$code" = 401 ] && ok "MCP 令牌访问后台接口 401" || ng "MCP 令牌访问后台接口 $code"
+code=$(curl -s --noproxy '*' -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $TOKEN" -H 'Accept: application/json' "$BASE_URL/project"); [ "$code" = 401 ] && ok "MCP 令牌访问后台接口 401" || ng "MCP 令牌访问后台接口 $code"
 
 # 6. 吊销后立即失效（吊销用 SQL 写入，管理接口的吊销需登录，另由页面验证）
 sql "UPDATE geo_mcp_access_token SET revoked_at = NOW(3) WHERE id=$TOKEN_ID AND revoked_at IS NULL;"

@@ -37,7 +37,7 @@ class ProjectControllerTest {
     void shouldReturnCreatedProjectId() throws Exception {
         ProjectInfoResponse project = new ProjectInfoResponse(); project.setId(8L); project.setName("产品");
         when(business.createProject(any())).thenReturn(project);
-        mvc.perform(post("/projects").contentType("application/json").content("{\"name\":\"产品\"}"))
+        mvc.perform(post("/project").contentType("application/json").content("{\"name\":\"产品\"}"))
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.id").value(8));
     }
 
@@ -45,9 +45,9 @@ class ProjectControllerTest {
     @Test
     void shouldReturnPageAndReadableValidationError() throws Exception {
         when(business.listProjects(null, 0, 20)).thenReturn(new PageResponse<>(List.of(), 0, 0, 20));
-        mvc.perform(get("/projects")).andExpect(status().isOk()).andExpect(jsonPath("$.total").value(0));
+        mvc.perform(get("/project")).andExpect(status().isOk()).andExpect(jsonPath("$.total").value(0));
         when(business.createProject(any())).thenThrow(new IllegalArgumentException("请填写项目名称"));
-        mvc.perform(post("/projects").contentType("application/json").content("{}"))
+        mvc.perform(post("/project").contentType("application/json").content("{}"))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.detail").value("请填写项目名称"));
     }
 
@@ -57,12 +57,12 @@ class ProjectControllerTest {
         var suggestion = new ProjectProfileSuggestionResponse();
         suggestion.setIndustry(List.of("移动照明"));
         when(business.suggestProjectProfile(any())).thenReturn(suggestion);
-        mvc.perform(post("/projects/profile-suggestions").contentType("application/json").content("{\"name\":\"Olight\"}"))
+        mvc.perform(post("/project/profile-suggestions").contentType("application/json").content("{\"name\":\"Olight\"}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.industry[0]").value("移动照明"));
 
         when(business.suggestProjectProfile(any())).thenThrow(
                 new LLMClientException("项目资料推荐结果格式不符合要求", new IllegalArgumentException("模型原文：抱歉")));
-        mvc.perform(post("/projects/profile-suggestions").contentType("application/json").content("{}"))
+        mvc.perform(post("/project/profile-suggestions").contentType("application/json").content("{}"))
                 .andExpect(status().isBadGateway())
                 .andExpect(jsonPath("$.detail").value("模型返回的推荐格式不符合要求，请重试；多次失败可在模型列表调大该渠道的输出 token 上限"));
     }
@@ -70,10 +70,10 @@ class ProjectControllerTest {
     /** 删除成功返回无正文的 204，项目不存在返回 404 ProblemDetail。 */
     @Test
     void shouldReturnNoContentAfterDeleteAndNotFoundForMissingProject() throws Exception {
-        mvc.perform(delete("/projects/8")).andExpect(status().isNoContent());
+        mvc.perform(delete("/project/8")).andExpect(status().isNoContent());
         verify(deletionBusiness).deleteProject(8L);
         doThrow(new NoSuchElementException("项目不存在")).when(deletionBusiness).deleteProject(9L);
-        mvc.perform(delete("/projects/9"))
+        mvc.perform(delete("/project/9"))
                 .andExpect(status().isNotFound()).andExpect(jsonPath("$.detail").value("项目不存在"));
     }
 }

@@ -117,7 +117,7 @@
     async function loadAnswers(taskId, resultIds, onProgress) {
         const answers = [];
         for (const resultId of resultIds) {
-            answers.push(await window.AdminHttp.requestJson("/diagnosis-tasks/" + taskId + "/results/" + resultId));
+            answers.push(await window.AdminHttp.requestJson("/diagnosis/tasks/" + taskId + "/results/" + resultId));
             onProgress(answers.length);
         }
         return answers;

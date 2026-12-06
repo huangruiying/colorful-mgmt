@@ -45,7 +45,7 @@
     /** 分页加载摘要，正文只在用户查看详情时读取。 */
     async function loadContentRecords(page) {
         try {
-            const result = await requestJson(`/content-optimize/list?page=${page}&size=${pageSize}`);
+            const result = await requestJson(`/content/optimize/list?page=${page}&size=${pageSize}`);
             currentPage = page;
             checkedRecordId = null;
             document.querySelector("#prepublish-selected").disabled = true;
@@ -126,7 +126,7 @@
                 optimizationPreference: String(fields.get("optimizationPreference") || ""),
                 strategies: [], references: []
             };
-            await requestJson("/content-optimize/optimize", {method: "POST", body: JSON.stringify(body)});
+            await requestJson("/content/optimize/optimize", {method: "POST", body: JSON.stringify(body)});
             form.reset();
             optimizeDialog.close();
             await loadContentRecords(0);
@@ -141,7 +141,7 @@
     /** 读取原文、优化稿及各平台发布结果；最终稿仅在预发布弹窗中确认。 */
     async function openContentDetail(recordId) {
         try {
-            currentDetail = await requestJson(`/content-optimize/detail/${recordId}`);
+            currentDetail = await requestJson(`/content/optimize/detail/${recordId}`);
             const record = currentDetail.record;
             document.querySelector("#detail-title").textContent = record.title;
             // 仅转换详情视图，预发布编辑框及实际提交仍使用接口原文。
@@ -163,7 +163,7 @@
         hideMessage(errorNode);
         try {
             const [detail, platforms] = await Promise.all([
-                requestJson(`/content-optimize/detail/${recordId}`), requestJson("/content-publish/platforms")
+                requestJson(`/content/optimize/detail/${recordId}`), requestJson("/content/publish/platforms")
             ]);
             selectedRecordId = recordId;
             document.querySelector("#platform-dialog-title").textContent = `${detail.record.title} · 选择一个或多个平台创建草稿`;
@@ -200,7 +200,7 @@
         submitButton.textContent = "正在提交…";
         hideMessage(errorNode);
         try {
-            await requestJson(`/content-publish/${selectedRecordId}/pre-publish`, {
+            await requestJson(`/content/publish/${selectedRecordId}/pre-publish`, {
                 method: "POST", body: JSON.stringify({publicationTitle, publicationContent, platformTypes: selected})
             });
             platformDialog.close();
